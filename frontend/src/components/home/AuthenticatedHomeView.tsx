@@ -50,9 +50,10 @@ export function AuthenticatedHomeView({
   const user = userQuery || storeUser;
 
   // Fetch real upcoming sharing sessions
-  const { data: schedulesData } = useSchedulesQuery({
-    pageSize: 3,
-  });
+  const { data: schedulesData } = useSchedulesQuery(
+    { pageSize: 3 },
+    { refetchInterval: 60_000 }
+  );
   const upcomingSchedules = schedulesData?.items ?? [];
 
   const userRoles = user?.roles || ["Member"];

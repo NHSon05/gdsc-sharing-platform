@@ -87,8 +87,8 @@ public sealed class SocialOperations(SharingOperations op, TimeProvider clock)
 
     public static NotificationResponse NotificationDto(Notification n) => new(n.Id, n.Type, n.ActorUserId,
         n.EntityType, n.EntityId, n.Title, n.Message, n.Route, n.IsRead, n.CreatedAtUtc);
-    public static CommentResponse CommentDto(ContentComment c, bool admin) => new(c.Id, c.SharingContentId,
+    public static CommentResponse CommentDto(ContentComment c, bool admin, string? authorName = null, string? authorAvatarUrl = null) => new(c.Id, c.SharingContentId,
         c.AuthorUserId, c.ParentCommentId, c.Status == ContentCommentStatus.Active || admin ? c.BodyMarkdown : null,
         c.Status, admin ? c.ModerationReason : null, admin ? c.ModeratedByUserId : null,
-        c.CreatedAtUtc, c.UpdatedAtUtc, c.DeletedAtUtc, c.Version);
+        c.CreatedAtUtc, c.UpdatedAtUtc, c.DeletedAtUtc, c.Version, authorName, authorAvatarUrl);
 }

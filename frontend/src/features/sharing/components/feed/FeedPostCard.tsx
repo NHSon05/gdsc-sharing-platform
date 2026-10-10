@@ -20,15 +20,13 @@ import {
   Send,
   RotateCcw,
   MessageSquare,
-  Heart,
-  MessageCircle,
-  Bookmark,
   ChevronDown,
   ChevronUp,
   Loader2,
 } from "lucide-react";
 import { useContentBySlugQuery } from "../../hooks/use-content-detail-query";
 import { MarkdownViewer } from "../common/MarkdownViewer";
+import { ContentDiscussion } from "@/features/social";
 
 export interface FeedPostCardProps {
   content: ContentSummary;
@@ -54,9 +52,6 @@ export function FeedPostCard({
   const { t, locale } = useTranslation();
   const [copied, setCopied] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
-  const [isLiked, setIsLiked] = useState(false);
-  const [likeCount, setLikeCount] = useState(0);
-  const [isSaved, setIsSaved] = useState(false);
 
   // Fetch full article content on demand
   const { data: detailData, isLoading: isLoadingDetail } = useContentBySlugQuery(
@@ -98,22 +93,6 @@ export function FeedPostCard({
     } catch {
       // ignore
     }
-  };
-
-  const handleToggleLike = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsLiked((prev) => {
-      const next = !prev;
-      setLikeCount((c) => (next ? c + 1 : Math.max(0, c - 1)));
-      return next;
-    });
-  };
-
-  const handleToggleSave = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setIsSaved((prev) => !prev);
   };
 
   // Estimate reading time from summary
@@ -270,52 +249,8 @@ export function FeedPostCard({
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 pt-4 dark:border-zinc-800/80">
         {/* Left: Like, Comment, Save Interaction Buttons & Tags */}
         <div className="flex flex-wrap items-center gap-3">
-          {/* Interaction Bar */}
-          <div className="flex items-center gap-1 text-neutral-500 dark:text-zinc-400">
-            {/* Like Button */}
-            <button
-              type="button"
-              onClick={handleToggleLike}
-              className={`flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
-                isLiked
-                  ? "bg-rose-50 text-rose-600 dark:bg-rose-950/30 dark:text-rose-400"
-                  : "hover:bg-neutral-100 hover:text-neutral-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
-              }`}
-              title={t("sharing.like") || "Thích"}
-            >
-              <Heart
-                className={`size-4 ${isLiked ? "fill-rose-500 text-rose-500" : ""}`}
-              />
-              <span>{likeCount > 0 ? likeCount : t("sharing.like") || "Thích"}</span>
-            </button>
-
-            {/* Comment Button */}
-            <Link
-              href={`/sharing/${content.slug}`}
-              className="flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
-              title={t("sharing.comment") || "Bình luận"}
-            >
-              <MessageCircle className="size-4" />
-              <span>{t("sharing.comment") || "Bình luận"}</span>
-            </Link>
-
-            {/* Save Button */}
-            <button
-              type="button"
-              onClick={handleToggleSave}
-              className={`flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
-                isSaved
-                  ? "bg-amber-50 text-amber-600 dark:bg-amber-950/30 dark:text-amber-400"
-                  : "hover:bg-neutral-100 hover:text-neutral-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
-              }`}
-              title={isSaved ? t("sharing.saved") || "Đã lưu" : t("sharing.save") || "Lưu"}
-            >
-              <Bookmark
-                className={`size-4 ${isSaved ? "fill-amber-500 text-amber-500" : ""}`}
-              />
-              <span>{isSaved ? t("sharing.saved") || "Đã lưu" : t("sharing.save") || "Lưu"}</span>
-            </button>
-          </div>
+          {/* Interaction Bar (Realtime Like, Comments dialog, Save) */}
+          <ContentDiscussion content={content} />
 
           {/* Tags */}
           {content.tags && content.tags.length > 0 && (

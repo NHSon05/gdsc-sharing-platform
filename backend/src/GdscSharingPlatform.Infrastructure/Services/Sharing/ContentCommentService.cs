@@ -22,7 +22,22 @@ public sealed class ContentCommentService(SharingOperations op, SocialOperations
         var rows = await (newest ? source.OrderByDescending(x => x.CreatedAtUtc).ThenByDescending(x => x.Id)
             : source.OrderBy(x => x.CreatedAtUtc).ThenBy(x => x.Id)).Take(query.PageSize + 1).ToListAsync(ct);
         var page = rows.Take(query.PageSize).ToArray();
-        return new(page.Select(x => SocialOperations.CommentDto(x, op.IsAdmin)).ToArray(), rows.Count > query.PageSize
+        var authorIds = page.Select(x => x.AuthorUserId).Distinct().ToList();
+        var authors = await op.Db.Users.AsNoTracking()
+            .Where(u => authorIds.Contains(u.Id))
+            .Select(u => new
+            {
+                u.Id,
+                Name = !string.IsNullOrEmpty(u.DisplayName) ? u.DisplayName : u.FullName,
+                u.AvatarUrl
+            })
+            .ToDictionaryAsync(u => u.Id, ct);
+
+        return new(page.Select(x =>
+        {
+            authors.TryGetValue(x.AuthorUserId, out var a);
+            return SocialOperations.CommentDto(x, op.IsAdmin, a?.Name, a?.AvatarUrl);
+        }).ToArray(), rows.Count > query.PageSize
             ? new SocialCursor(page[^1].CreatedAtUtc, page[^1].Id, scope).Encode() : null);
     }
 
@@ -45,16 +60,25 @@ public sealed class ContentCommentService(SharingOperations op, SocialOperations
             var comment = new ContentComment(content.Id, op.UserId, request.BodyMarkdown, parentId);
             op.Db.ContentComments.Add(comment);
             await op.Db.SaveChangesAsync(ct);
+            var author = await op.Db.Users.AsNoTracking()
+                .Where(u => u.Id == op.UserId)
+                .Select(u => new
+                {
+                    Name = !string.IsNullOrEmpty(u.DisplayName) ? u.DisplayName : u.FullName,
+                    u.AvatarUrl
+                })
+                .FirstOrDefaultAsync(ct);
+            var authorName = !string.IsNullOrWhiteSpace(author?.Name) ? author.Name : "Một thành viên";
             var route = $"/sharing/{content.Slug}#comment-{comment.Id}";
             if (parent is not null) await social.NotifyAsync([parent.AuthorUserId], NotificationType.CommentReplied,
-                "ContentComment", comment.Id, "Bình luận có phản hồi mới", "Một thành viên đã trả lời bình luận của bạn.", route, ct);
+                "ContentComment", comment.Id, "Bình luận có phản hồi mới", $"{authorName} đã trả lời bình luận của bạn.", route, ct);
             await social.NotifyAsync(content.Authors.Select(x => x.UserId).Where(x => parent is null || x != parent.AuthorUserId),
                 NotificationType.ContentCommented, "ContentComment", comment.Id,
-                "Bài viết có bình luận mới", "Một thành viên đã bình luận trên bài viết của bạn.", route, ct);
+                "Bài viết có bình luận mới", $"{authorName} đã bình luận trên bài viết của bạn.", route, ct);
             // Room events contain only IDs. Private moderation text is fetched through authorized REST.
             social.Emit(SocialEventNames.CommentCreated, $"content:{content.Id}", new { contentId = content.Id, commentId = comment.Id });
             await social.InteractionAsync(content.Id, ct);
-            return SocialOperations.CommentDto(comment, op.IsAdmin);
+            return SocialOperations.CommentDto(comment, op.IsAdmin, author?.Name, author?.AvatarUrl);
         }, ct);
     }
 
@@ -99,7 +123,15 @@ public sealed class ContentCommentService(SharingOperations op, SocialOperations
             social.Emit(eventName, $"content:{comment.SharingContentId}", new { contentId = comment.SharingContentId, commentId = id, comment.Version });
             await social.InteractionAsync(comment.SharingContentId, ct);
         }
-        return SocialOperations.CommentDto(comment, op.IsAdmin);
+        var author = await op.Db.Users.AsNoTracking()
+            .Where(u => u.Id == comment.AuthorUserId)
+            .Select(u => new
+            {
+                Name = !string.IsNullOrEmpty(u.DisplayName) ? u.DisplayName : u.FullName,
+                u.AvatarUrl
+            })
+            .FirstOrDefaultAsync(ct);
+        return SocialOperations.CommentDto(comment, op.IsAdmin, author?.Name, author?.AvatarUrl);
     }, ct);
     private Task<ContentComment> FindAsync(Guid id, CancellationToken ct) => FindCoreAsync(id, ct);
     private async Task<ContentComment> FindCoreAsync(Guid id, CancellationToken ct) =>

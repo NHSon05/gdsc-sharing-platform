@@ -424,6 +424,21 @@ export const en = {
     previous: "Previous",
     next: "Next",
   },
+  notifications: {
+    title: "Notifications",
+    unread: "Unread",
+    all: "All",
+    markAllAsRead: "Mark all as read",
+    markAsRead: "Mark as read",
+    noNotifications: "No notifications yet.",
+    allCaughtUp: "You're all caught up.",
+    viewAll: "View all notifications",
+    loading: "Loading notifications…",
+    unreadBadge: "{count} unread",
+  },
+  realtime: {
+    syncingStatus: "Syncing again… You can continue using the app.",
+  },
 } as const;
 
 type DeepStringRecord<T> = {

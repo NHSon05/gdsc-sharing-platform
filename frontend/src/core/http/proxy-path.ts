@@ -11,7 +11,7 @@ export function proxyPath(path: string): string | null {
     )
       return null;
     if (
-      !/^\/api\/(admin|generations|departments|club-roles|roadmaps|roadmap-categories|roadmap-resources|profile|sharing|v1|interview-questions)(\/|$)/.test(
+      !/^\/api\/(admin|generations|departments|club-roles|roadmaps|roadmap-categories|roadmap-resources|profile|sharing|notifications|v1|interview-questions)(\/|$)/.test(
         decoded
       )
     )

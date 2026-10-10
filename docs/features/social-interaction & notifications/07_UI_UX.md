@@ -15,6 +15,8 @@ Không optimistic toggle trước khi server phản hồi nếu chưa có cơ ch
 ## 2. Khu vực Comment
 
 - Form comment nằm dưới bài viết.
+- Khi click vào comment. Hiển thị dialog bài viết đó lên sau đó hiên thị toàn bộ comment ở dưới bài viết.
+- Khi chưa click vào comment thì chưa xuất hiện comment.
 - Hiển thị comment theo cũ nhất hoặc mới nhất.
 - Reply thụt vào một cấp.
 - Hiện “đã chỉnh sửa” khi có UpdatedAtUtc.

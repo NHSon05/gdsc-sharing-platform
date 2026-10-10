@@ -12,6 +12,7 @@ import { usePathname, useRouter } from "next/navigation";
 import Image from "next/image";
 import logoSvg from "@/assets/images/logo.svg";
 import { UserAvatar } from "@/components/ui/user-avatar";
+import { NotificationBell, RealtimeStatus } from "@/features/social";
 
 import { useSessionStore } from "@/core/session/session.store";
 import { selectCurrentUser } from "@/core/session/session.selectors";
@@ -160,8 +161,9 @@ export function AuthenticatedLayout({
             </button>
           </div>
 
-          {/* Right Controls: Language, Theme, User Avatar */}
-          <div className="flex items-center gap-3">
+          {/* Right Controls: Notification, Language, Theme, User Avatar */}
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            <NotificationBell />
             <LanguageToggle />
             <ThemeToggle />
 
@@ -186,6 +188,9 @@ export function AuthenticatedLayout({
             </Link>
           </div>
         </header>
+
+        {/* Realtime Status Banner (Displays when connection has delay/sync issue) */}
+        <RealtimeStatus />
 
         {/* Inner Page View Content */}
         <main className="w-full flex-1">{children}</main>

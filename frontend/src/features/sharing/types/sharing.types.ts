@@ -63,6 +63,10 @@ export interface ScheduleReference {
 }
 
 export interface ContentSummary {
+  likeCount: number;
+  commentCount: number;
+  isLikedByCurrentUser: boolean;
+  isSavedByCurrentUser: boolean;
   id: string;
   title: string;
   slug: string;

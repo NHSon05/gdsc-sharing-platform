@@ -18,9 +18,17 @@ public sealed class ContentInteractionService(SharingOperations op, SocialOperat
         {
             if (liked) op.Db.ContentLikes.Add(new(contentId, op.UserId)); else op.Db.ContentLikes.Remove(row!);
             await op.Db.SaveChangesAsync(ct);
-            if (liked) await social.NotifyAsync(content.Authors.Select(x => x.UserId), NotificationType.ContentLiked,
-                "SharingContent", contentId, "Bài viết có lượt thích mới", "Một thành viên đã thích bài viết của bạn.",
-                $"/sharing/{content.Slug}", ct);
+            if (liked)
+            {
+                var actor = await op.Db.Users.AsNoTracking()
+                    .Where(u => u.Id == op.UserId)
+                    .Select(u => !string.IsNullOrEmpty(u.DisplayName) ? u.DisplayName : u.FullName)
+                    .FirstOrDefaultAsync(ct);
+                var actorName = !string.IsNullOrWhiteSpace(actor) ? actor : "Một thành viên";
+                await social.NotifyAsync(content.Authors.Select(x => x.UserId), NotificationType.ContentLiked,
+                    "SharingContent", contentId, "Bài viết có lượt thích mới", $"{actorName} đã thích bài viết của bạn.",
+                    $"/sharing/{content.Slug}", ct);
+            }
             await social.InteractionAsync(contentId, ct);
         }
         return new InteractionResponse(contentId, liked, await op.Db.ContentLikes.CountAsync(x => x.SharingContentId == contentId, ct));

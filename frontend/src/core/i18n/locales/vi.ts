@@ -431,4 +431,19 @@ export const vi: TranslationDictionary = {
     previous: "Trước",
     next: "Sau",
   },
+  notifications: {
+    title: "Thông báo",
+    unread: "Chưa đọc",
+    all: "Tất cả",
+    markAllAsRead: "Đánh dấu tất cả đã đọc",
+    markAsRead: "Đánh dấu đã đọc",
+    noNotifications: "Chưa có thông báo nào.",
+    allCaughtUp: "Bạn đã xem hết tất cả thông báo.",
+    viewAll: "Xem tất cả thông báo",
+    loading: "Đang tải thông báo…",
+    unreadBadge: "{count} chưa đọc",
+  },
+  realtime: {
+    syncingStatus: "Đang đồng bộ lại… Bạn vẫn có thể tiếp tục sử dụng ứng dụng.",
+  },
 };

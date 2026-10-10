@@ -81,7 +81,8 @@ public sealed record UpdateCommentRequest(string BodyMarkdown, [property: System
 public sealed record HideCommentRequest(string Reason);
 public sealed record CommentResponse(Guid Id, Guid SharingContentId, Guid AuthorUserId, Guid? ParentCommentId,
     string? BodyMarkdown, ContentCommentStatus Status, string? ModerationReason, Guid? ModeratedByUserId,
-    DateTimeOffset CreatedAtUtc, DateTimeOffset? UpdatedAtUtc, DateTimeOffset? DeletedAtUtc, long Version);
+    DateTimeOffset CreatedAtUtc, DateTimeOffset? UpdatedAtUtc, DateTimeOffset? DeletedAtUtc, long Version,
+    string? AuthorName = null, string? AuthorAvatarUrl = null);
 public sealed class CommentQuery
 {
     public string? Cursor { get; set; }

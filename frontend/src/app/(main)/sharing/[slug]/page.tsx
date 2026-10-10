@@ -10,6 +10,7 @@ import {
   ResourceList,
   StatusBadge,
 } from "@/features/sharing";
+import { ContentDiscussion, CommentPanel } from "@/features/social";
 import { useTranslation } from "@/core/i18n/i18n.context";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -23,11 +24,23 @@ import {
   CalendarDays,
 } from "lucide-react";
 
+function getCommentHash() {
+  if (typeof window === "undefined") return undefined;
+  return window.location.hash.match(/^#comment-([0-9a-f-]{36})$/i)?.[1];
+}
+
+function subscribeHash(callback: () => void) {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener("hashchange", callback);
+  return () => window.removeEventListener("hashchange", callback);
+}
+
 export default function ContentDetailPage() {
   const { t } = useTranslation();
   const router = useRouter();
   const params = useParams();
   const slug = (params?.slug as string) || "";
+  const targetId = React.useSyncExternalStore(subscribeHash, getCommentHash, () => undefined);
 
   const { data: detail, isLoading, isError } = useContentBySlugQuery(slug);
 
@@ -183,6 +196,11 @@ export default function ContentDetailPage() {
         <MarkdownViewer content={bodyMarkdown} />
       </div>
 
+      {/* Article Interaction & Action Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-neutral-200/80 bg-white p-4 px-6 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900/60">
+        <ContentDiscussion content={content} followHash />
+      </div>
+
       {/* Attachments and Resources Section */}
       {resources && resources.length > 0 && (
         <section className="space-y-4 rounded-3xl border border-neutral-200 bg-white p-6 shadow-2xs sm:p-8 dark:border-zinc-800 dark:bg-zinc-900/60">
@@ -221,6 +239,15 @@ export default function ContentDetailPage() {
           </div>
         </section>
       )}
+
+      {/* Full Comments & Discussion Section */}
+      <section className="space-y-6 rounded-3xl border border-neutral-200 bg-white p-6 shadow-2xs sm:p-10 dark:border-zinc-800 dark:bg-zinc-900/60">
+        <CommentPanel
+          contentId={content.id}
+          canWrite={content.status === "Published"}
+          targetId={targetId}
+        />
+      </section>
     </article>
   );
 }
