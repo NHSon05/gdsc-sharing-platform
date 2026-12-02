@@ -276,7 +276,8 @@ public sealed class ProfileService : IProfileService
                                 ra.ClubRole?.Id ?? Guid.Empty,
                                 ra.ClubRole?.Code ?? string.Empty,
                                 ra.ClubRole?.Name ?? string.Empty))
-                            .ToList()))
+                            .ToList(),
+                        dm.IsActive))
                     .ToList()))
             .ToList() ?? new List<UserGenerationMembershipDto>();
 

@@ -385,3 +385,44 @@ test("client coalesces simultaneous 401s, retries once, and leaves 403 alone", a
   assert.equal(refreshes, 2);
   assert.equal(useSessionStore.getState().status, "unauthenticated");
 });
+
+test("realtime proxy forwards a message at the byte limit and cancels an oversized stream", async () => {
+  const { proxyRealtime } = loader()("core/realtime/proxy.server");
+  const { AUTH_COOKIE_NAMES } = loader()("core/session/session.cookies");
+  const limit = 16 * 1024;
+  let forwarded = 0;
+  globalThis.fetch = async (_url, options) => {
+    forwarded++;
+    assert.equal(options.body.byteLength, limit);
+    return new Response(null, { status: 200 });
+  };
+  const post = (body) => new NextRequest("http://localhost:3000/api/realtime", {
+    method: "POST",
+    headers: {
+      origin: "http://localhost:3000",
+      cookie: `${AUTH_COOKIE_NAMES.ACCESS_TOKEN}=test-access`,
+    },
+    body,
+    duplex: "half",
+  });
+  const valid = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new Uint8Array(limit));
+      controller.close();
+    },
+  });
+  assert.equal((await proxyRealtime(post(valid))).status, 200);
+
+  let cancelled = false;
+  const oversized = new ReadableStream({
+    start(controller) {
+      controller.enqueue(new Uint8Array(limit));
+      controller.enqueue(new Uint8Array(1));
+    },
+    cancel() { cancelled = true; },
+  });
+  const response = await proxyRealtime(post(oversized));
+  assert.equal(response.status, 413);
+  assert.equal(cancelled, true);
+  assert.equal(forwarded, 1);
+});

@@ -102,3 +102,13 @@ Mỗi lịch hiển thị:
 - Modal quản lý focus đúng.
 - Màu trạng thái luôn đi kèm chữ hoặc icon.
 - Link họp không hiển thị cho người không thuộc audience.
+
+## 10. Tạo Sharing, Blog và Event
+
+- Sharing tạo một lịch có giờ bắt đầu/kết thúc, hình thức và địa điểm hoặc link họp. Summary mô tả nội dung. Link tài liệu HTTP(S) là bắt buộc. Ảnh bìa là tùy chọn.
+- Event dùng chung form lịch với Sharing, có thể thêm ảnh bìa và link đăng ký. Các bản ghi Sharing và Event hiển thị trong lịch, với dữ liệu thời gian và đối tượng được cập nhật tại lịch.
+- Các ban, thế hệ và vai trò CLB là các điều kiện độc lập. Người thuộc ít nhất một nhóm được chọn có quyền xem lịch đã công bố. Nontech chọn các ban Marketing, Media và Community đang hoạt động, cùng ban Nontech nếu có.
+- Thành viên tạo lịch nháp. Admin có thể công bố lịch ngay hoặc lưu nháp. Bộ lọc đối tượng được dùng cho danh sách, chi tiết, link họp và RSVP.
+- Blog có nội dung Markdown, ảnh bìa và ảnh chèn giữa bài. Người dùng chọn ảnh hoặc dán ảnh từ clipboard. Preview dùng ảnh tạm trong trình duyệt. Khi lưu, trình duyệt thu nhỏ ảnh về tối đa 1.600 px theo cạnh dài và nén trước khi gửi.
+- API ảnh nhận JPEG, PNG và WebP với tối đa 1 MiB mỗi ảnh. Blog dùng tối đa tám ảnh tải lên, kể cả ảnh bìa. Ảnh dùng đường dẫn tĩnh khó đoán dưới `/uploads/sharing` và lưu trong volume upload hiện có. File tài liệu trong form Sharing mới dùng link. API tài liệu riêng vẫn phục vụ tài liệu từ trước.
+- Slug Blog tự đề xuất từ tiêu đề trong mục nâng cao và giữ nguyên sau lần công bố đầu tiên.

@@ -20,7 +20,8 @@ export async function getInterviewQuestionsApi(
     );
     return response.data;
   } catch (err: unknown) {
-    const errorWithStatus = err as { response?: { status?: number }; status?: number } | undefined;
+    const errorWithStatus = err as
+      { response?: { status?: number }; status?: number } | undefined;
     const status = errorWithStatus?.response?.status || errorWithStatus?.status;
     if (status === 404) {
       // Fallback to singular endpoint or unversioned route
@@ -60,7 +61,8 @@ export async function getInterviewQuestionByIdApi(
     );
     return response.data;
   } catch (err: unknown) {
-    const errorWithStatus = err as { response?: { status?: number }; status?: number } | undefined;
+    const errorWithStatus = err as
+      { response?: { status?: number }; status?: number } | undefined;
     const status = errorWithStatus?.response?.status || errorWithStatus?.status;
     if (status === 404) {
       // Fallback to singular endpoint

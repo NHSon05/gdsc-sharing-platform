@@ -415,3 +415,27 @@ trong Gen đó.
 | StudentCode, Name, Slug hoặc assignment trùng |       `409` |
 | File vượt giới hạn                            |       `413` |
 | MIME/file signature không hợp lệ              |       `415` |
+
+### Core Team directory
+
+`GET /api/v1/members/core-team` requires an active account. It returns one entry per active member with an active `CORETEAM` assignment in an active membership and department. Each entry contains only `id`, `displayName`, and `avatarUrl`.
+
+In `GET /api/profile/me`, each department membership includes its own `isActive` flag. The sidebar uses this with the generation membership's `isActive` flag.
+
+### Member Directory
+
+`GET /api/v1/member-directory` dành cho Member hoặc Admin đang hoạt động. Mỗi người được trả một lần trong `items` và có thể có nhiều `memberships` và nhiều `positions`. Phản hồi chỉ chứa ID, tên hiển thị, avatar, Gen và phân công trong CLB.
+
+| Tham số | Ý nghĩa |
+| --- | --- |
+| `generation` | Số Gen như `1`, `7` hoặc `8`. |
+| `role` | `Lead`, `SubLead` hoặc `Member`. |
+| `department` | Slug của ban gốc như `software`, `ai` hoặc `community`. |
+| `groupBy` | `None` mặc định, `Generation`, `Role` hoặc `GenerationRole`. |
+| `page`, `pageSize` | Mặc định 1 và 20. Giới hạn 100 người mỗi trang. |
+
+- `?groupBy=Generation` nhóm theo Gen. `?groupBy=Role` nhóm theo vai trò. `?groupBy=GenerationRole` nhóm theo cặp Gen và vai trò.
+- `?generation=8&role=Lead&department=software` chỉ khớp phân công Lead Software trong Gen 8. Các bộ lọc kết hợp phải cùng khớp một phân công.
+- `items[].memberships[]` chứa `generation` và `positions`. Mỗi vị trí chứa `role`, `department` gốc và `groupDepartment` dùng để hiển thị. Lead và Sub Lead có `groupDepartment.slug = "lead"` và tên «Ban Lead». Member hiển thị trong ban gốc.
+- Một người thuộc ban được xếp vào `Member` nếu người đó không có vai trò Lead hoặc Sub Lead đang hiệu lực trong ban và Gen đang xét. Danh bạ vẫn đọc được Gen đã đóng tuyển khi membership còn hiệu lực.
+- Phân trang theo người. `groups[].memberIds` tham chiếu các ID trong `items` của trang hiện tại. Cùng một người có thể xuất hiện trong nhiều nhóm, và một nhóm lớn có thể trải qua nhiều trang. `totalCount` đếm số người sau khi lọc.

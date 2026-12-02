@@ -14,7 +14,6 @@ import type {
   RoadmapNodeType,
   CreateNodeRequest,
 } from "../../types/roadmap.types";
-import { Loader2 } from "lucide-react";
 
 interface CreateNodeDialogProps {
   open: boolean;
@@ -229,12 +228,9 @@ export function CreateNodeDialog({
               type="submit"
               variant="brand"
               size="sm"
-              disabled={createMutation.isPending}
+              loading={createMutation.isPending}
               className="gap-1.5 rounded-full"
             >
-              {createMutation.isPending && (
-                <Loader2 className="size-3.5 animate-spin" />
-              )}
               <span>Add Node</span>
             </Button>
           </DialogFooter>

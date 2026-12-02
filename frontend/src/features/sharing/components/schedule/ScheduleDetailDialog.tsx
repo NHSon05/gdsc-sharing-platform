@@ -1,9 +1,13 @@
 import React from "react";
-import { format } from "date-fns";
+import Link from "next/link";
 import type { ScheduleResponse } from "../../types/sharing.types";
 import { StatusBadge } from "../common/StatusBadge";
 import { DeliveryModeBadge } from "../common/DeliveryModeBadge";
 import { useTranslation } from "@/core/i18n/i18n.context";
+import {
+  useClubRolesQuery,
+  useDepartmentsQuery,
+} from "@/features/member-management";
 import {
   Clock,
   MapPin,
@@ -25,6 +29,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { UserAvatar } from "@/components/ui/user-avatar";
 
 import { useScheduleRealtime } from "../../hooks/use-schedule-realtime";
 
@@ -37,6 +42,25 @@ interface ScheduleDetailDialogProps {
   canManage?: boolean;
 }
 
+function AudienceNames({ schedule }: { schedule: ScheduleResponse }) {
+  const { t } = useTranslation();
+  const { data: departments } = useDepartmentsQuery();
+  const { data: roles } = useClubRolesQuery();
+  const names = [
+    ...(departments ?? [])
+      .filter((item) => schedule.departmentIds.includes(item.id))
+      .map((item) => item.name),
+    ...(roles ?? [])
+      .filter((item) => schedule.clubRoleIds?.includes(item.id))
+      .map((item) => item.name),
+  ];
+  if (schedule.generationIds.length > 0)
+    names.push(t("sharing.composer.audienceGenerations"));
+  return names.length > 0 ? (
+    <p className="text-muted-foreground mt-1 text-xs">{names.join(", ")}</p>
+  ) : null;
+}
+
 export function ScheduleDetailDialog({
   schedule,
   isOpen,
@@ -45,13 +69,22 @@ export function ScheduleDetailDialog({
   onCancel,
   canManage = false,
 }: ScheduleDetailDialogProps) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const realtimeState = useScheduleRealtime(schedule);
 
   if (!schedule) return null;
 
   const startDate = new Date(schedule.startsAtUtc);
   const endDate = new Date(schedule.endsAtUtc);
+  const timeZone = schedule.timeZoneId || "UTC";
+  const date = new Intl.DateTimeFormat(locale, { timeZone, dateStyle: "full" });
+  const time = new Intl.DateTimeFormat(locale, {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  const startDay = date.format(startDate);
+  const endDay = date.format(endDate);
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -63,7 +96,11 @@ export function ScheduleDetailDialog({
               variant="secondary"
               className="text-xs font-semibold uppercase"
             >
-              {schedule.sharingType}
+              {schedule.sharingType === "Event"
+                ? t("sharing.composer.event")
+                : schedule.sharingType === "Sharing"
+                  ? t("sharing.composer.sharing")
+                  : schedule.sharingType}
             </Badge>
 
             {realtimeState?.isLive ? (
@@ -101,11 +138,46 @@ export function ScheduleDetailDialog({
             </div>
           )}
 
+          {schedule.coverImageUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={schedule.coverImageUrl}
+              alt=""
+              className="max-h-72 w-full rounded-xl object-contain"
+            />
+          )}
           {/* Description */}
           {schedule.description && (
-            <p className="text-sm leading-relaxed text-neutral-600 dark:text-zinc-300">
+            <p className="text-sm leading-relaxed whitespace-pre-wrap text-neutral-600 dark:text-zinc-300">
               {schedule.description}
             </p>
+          )}
+
+          {(schedule.resourceUrl || schedule.registrationUrl) && (
+            <div className="flex flex-wrap gap-2">
+              {schedule.resourceUrl && (
+                <a
+                  href={schedule.resourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="border-input inline-flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium"
+                >
+                  <BookOpen className="size-4" />
+                  {t("sharing.composer.viewResource")}
+                </a>
+              )}
+              {schedule.registrationUrl && (
+                <a
+                  href={schedule.registrationUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="bg-brand inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-white"
+                >
+                  <ExternalLink className="size-4" />
+                  {t("sharing.composer.register")}
+                </a>
+              )}
+            </div>
           )}
 
           {/* Timing & Location Details Card */}
@@ -115,11 +187,11 @@ export function ScheduleDetailDialog({
               <Clock className="mt-0.5 size-6 shrink-0 text-neutral-400" />
               <div>
                 <p className="font-semibold text-neutral-900 dark:text-white">
-                  {format(startDate, "EEEE, MMMM d, yyyy")}
+                  {startDay}
+                  {endDay !== startDay ? ` – ${endDay}` : ""}
                 </p>
                 <p className="text-xs text-neutral-500 dark:text-zinc-400">
-                  {format(startDate, "HH:mm")} - {format(endDate, "HH:mm")} (
-                  {schedule.timeZoneId || "UTC"})
+                  {time.format(startDate)} – {time.format(endDate)} ({timeZone})
                 </p>
               </div>
             </div>
@@ -172,6 +244,9 @@ export function ScheduleDetailDialog({
                     ? t("sharing.allMembers")
                     : t("sharing.selectedAudience")}
                 </p>
+                {schedule.audienceScope === "SelectedAudience" && (
+                  <AudienceNames schedule={schedule} />
+                )}
               </div>
             </div>
           </div>
@@ -188,9 +263,7 @@ export function ScheduleDetailDialog({
                     key={p.userId}
                     className="flex items-center gap-3 rounded-xl border border-neutral-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-900"
                   >
-                    <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-blue-50 text-xs font-bold text-blue-600 dark:bg-blue-950/60 dark:text-blue-400">
-                      {p.fullName.charAt(0).toUpperCase()}
-                    </div>
+                    <UserAvatar name={p.fullName} size="sm" isAdmin={false} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold text-neutral-900 dark:text-white">
                         {p.fullName}
@@ -216,7 +289,7 @@ export function ScheduleDetailDialog({
               </h4>
               <div className="space-y-2">
                 {schedule.contents.map((c) => (
-                  <a
+                  <Link
                     key={c.id}
                     href={`/sharing/${c.slug}`}
                     className="flex items-center justify-between rounded-xl border border-neutral-200 bg-white p-3 text-sm font-semibold text-neutral-900 hover:border-neutral-300 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200"
@@ -226,7 +299,7 @@ export function ScheduleDetailDialog({
                       <span className="truncate">{c.title}</span>
                     </div>
                     <ExternalLink className="size-3.5 shrink-0 text-neutral-400" />
-                  </a>
+                  </Link>
                 ))}
               </div>
             </div>

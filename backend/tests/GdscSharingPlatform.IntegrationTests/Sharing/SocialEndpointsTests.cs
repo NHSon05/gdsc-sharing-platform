@@ -14,8 +14,7 @@ public sealed partial class SharingEndpointsTests
     private async Task<Guid> PublishedSocialContent()
     {
         var content = await Read<ContentResponse>(await _owner.PostAsJsonAsync("/api/sharing/contents", Content() with { ContributorUserIds = [] }, Json), HttpStatusCode.Created);
-        await Read<ContentResponse>(await Mutate(_owner, HttpMethod.Post, $"/api/sharing/contents/{content.Content.Id}/submit", 0));
-        await Read<ContentResponse>(await Mutate(_admin, HttpMethod.Post, $"/api/admin/sharing/contents/{content.Content.Id}/approve", 1));
+        await Read<ContentResponse>(await Mutate(_owner, HttpMethod.Post, $"/api/sharing/contents/{content.Content.Id}/publish", 0));
         return content.Content.Id;
     }
 
@@ -136,8 +135,7 @@ public sealed partial class SharingEndpointsTests
         var content = await Read<ContentResponse>(await _owner.PostAsJsonAsync("/api/sharing/contents", Content(), Json), HttpStatusCode.Created);
         var path = $"/api/sharing/contents/{content.Content.Id}/like";
         Assert.Equal(HttpStatusCode.NotFound, (await _other.PutAsJsonAsync(path, new { })).StatusCode);
-        await Mutate(_owner, HttpMethod.Post, $"/api/sharing/contents/{content.Content.Id}/submit", 0);
-        await Mutate(_admin, HttpMethod.Post, $"/api/admin/sharing/contents/{content.Content.Id}/approve", 1);
+        await Mutate(_owner, HttpMethod.Post, $"/api/sharing/contents/{content.Content.Id}/publish", 0);
         await Read<InteractionResponse>(await _admin.PutAsJsonAsync(path, new { }));
         using (var scope = _factory.Services.CreateScope())
         {

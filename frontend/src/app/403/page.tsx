@@ -4,10 +4,11 @@ import React from "react";
 import Link from "next/link";
 import { ShieldAlert, ArrowLeft, Home } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PageEntrance } from "@/components/layout/PageEntrance";
 
 export default function ForbiddenPage() {
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center bg-[#F4F4F6] px-4 text-center font-sans text-neutral-900 transition-colors dark:bg-[#09090B] dark:text-zinc-100">
+    <PageEntrance className="flex min-h-dvh flex-col items-center justify-center bg-[#F4F4F6] px-4 text-center font-sans text-neutral-900 transition-colors dark:bg-[#09090B] dark:text-zinc-100">
       <div className="relative mx-auto flex max-w-md flex-col items-center rounded-3xl border border-neutral-200/80 bg-white p-8 shadow-xl dark:border-zinc-800/80 dark:bg-[#0C0C0E]">
         {/* Shield Icon with Brand Ring */}
         <div className="mb-6 flex size-16 items-center justify-center rounded-2xl border border-rose-200 bg-rose-50 text-rose-600 shadow-inner dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-400">
@@ -50,6 +51,6 @@ export default function ForbiddenPage() {
           </button>
         </div>
       </div>
-    </div>
+    </PageEntrance>
   );
 }

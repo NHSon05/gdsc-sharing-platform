@@ -12,6 +12,9 @@ export const socialKeys = {
   rsvpMine: (id: string) => ["social", "rsvp", id, "mine"] as const,
   rsvpSummary: (id: string) => ["social", "rsvp", id, "summary"] as const,
   rsvpMembers: (id: string) => ["social", "rsvp", id, "members"] as const,
+  reports: () => ["social", "reports"] as const,
+  reportList: (status: string, page: number) =>
+    ["social", "reports", status, page] as const,
   interaction: (id: string, action: string) =>
     ["social", "interaction", id, action] as const,
 };

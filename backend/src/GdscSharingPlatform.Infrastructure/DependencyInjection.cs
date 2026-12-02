@@ -158,12 +158,14 @@ public static class DependencyInjection
         services.AddScoped<IAuthService, AuthService>();
 
         services.AddScoped<IFileStorageService, LocalFileStorageService>();
+        services.AddScoped<ISharingImageStorage, LocalFileStorageService>();
         services.AddScoped<IEmailSender, LoggingEmailSender>();
         services.AddScoped<IProfileService, ProfileService>();
         services.AddScoped<ILookupService, LookupService>();
         services.AddScoped<IDepartmentService, DepartmentService>();
         services.AddScoped<IGenerationService, GenerationService>();
         services.AddScoped<IMemberMembershipService, MemberMembershipService>();
+        services.AddScoped<IMemberDirectoryService, MemberDirectoryService>();
         services.AddScoped<IUserSessionService, UserSessionService>();
         services.AddScoped<IExternalLoginService, ExternalLoginService>();
 
@@ -181,6 +183,7 @@ public static class DependencyInjection
         services.AddScoped<GdscSharingPlatform.Application.Features.Sharing.IContentCommentService, GdscSharingPlatform.Infrastructure.Services.Sharing.ContentCommentService>();
         services.AddScoped<GdscSharingPlatform.Application.Features.Sharing.IScheduleRsvpService, GdscSharingPlatform.Infrastructure.Services.Sharing.ScheduleRsvpService>();
         services.AddScoped<GdscSharingPlatform.Application.Features.Sharing.INotificationService, GdscSharingPlatform.Infrastructure.Services.Sharing.NotificationService>();
+        services.AddScoped<GdscSharingPlatform.Application.Features.Sharing.IContentReportService, GdscSharingPlatform.Infrastructure.Services.Sharing.ContentReportService>();
         services.AddOptions<GdscSharingPlatform.Infrastructure.Services.Sharing.SocialOutboxOptions>()
             .Bind(configuration.GetSection("SocialOutbox"))
             .Validate(x => x.PollSeconds > 0 && x.BatchSize is > 0 and <= 100 && x.MaxAttempts > 0

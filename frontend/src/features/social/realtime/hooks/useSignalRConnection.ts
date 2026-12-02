@@ -86,28 +86,35 @@ export function useSignalRConnection({
       }
     };
 
-    const groupSync = createGroupSynchronizer({
-      connection,
-      getGroups: () => groupsRef.current,
-      isActive: active,
-      onWarn: warnLater,
-    });
-    synchronizeRef.current = groupSync.sync;
+    const markHealthy = () => {
+      if (!active()) return;
+      clearTimeout(warning);
+      warning = undefined;
+      setDelayed(false);
+    };
 
-    const cleanupHandlers = attachRealtimeEventHandlers({
+    const invalidation = attachRealtimeEventHandlers({
       connection,
       dedupe,
       cache,
       isActive: active,
     });
 
+    const groupSync = createGroupSynchronizer({
+      connection,
+      getGroups: () => groupsRef.current,
+      isActive: active,
+      onJoined: invalidation.refreshGroup,
+      onWarn: warnLater,
+      onSynchronized: markHealthy,
+    });
+    synchronizeRef.current = groupSync.sync;
+
     const ready = () => {
       if (!active()) return;
       failures = 0;
-      clearTimeout(warning);
-      warning = undefined;
-      setDelayed(false);
-      groupSync.clearJoined();
+      markHealthy();
+      groupSync.reset();
       groupSync.sync();
       refetchAllRealtimeQueries(cache);
     };
@@ -130,7 +137,8 @@ export function useSignalRConnection({
     };
 
     connection.onreconnecting(() => {
-      groupSync.clearJoined();
+      if (!active()) return;
+      groupSync.reset();
       warnLater();
       refetchAllRealtimeQueries(cache);
     });
@@ -163,8 +171,8 @@ export function useSignalRConnection({
       synchronizeRef.current = () => {};
       clearTimeout(retry);
       clearTimeout(warning);
-      groupSync.cleanup();
-      cleanupHandlers();
+      groupSync.reset();
+      invalidation.cleanup();
       previousStop = previousStop
         .then(() => stopConnectionWithTimeout(connection))
         .catch(() => {});

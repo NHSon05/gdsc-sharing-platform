@@ -13,7 +13,7 @@ import {
   useCreateLinkResourceMutation,
   useUploadFileResourceMutation,
 } from "../../hooks/use-roadmap-admin-mutations";
-import { Link2, FileUp, Loader2 } from "lucide-react";
+import { Link2, FileUp } from "lucide-react";
 
 interface AddResourceDialogProps {
   open: boolean;
@@ -212,10 +212,9 @@ export function AddResourceDialog({
               type="submit"
               variant="brand"
               size="sm"
-              disabled={isPending}
+              loading={isPending}
               className="gap-1.5 rounded-full"
             >
-              {isPending && <Loader2 className="size-3.5 animate-spin" />}
               <span>{tab === "link" ? "Add Link" : "Upload File"}</span>
             </Button>
           </DialogFooter>

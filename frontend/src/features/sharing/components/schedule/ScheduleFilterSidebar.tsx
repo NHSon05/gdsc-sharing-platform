@@ -53,14 +53,29 @@ export function ScheduleFilterSidebar({
     { id: "TechTalk", label: "TechTalk", dotColor: "bg-blue-500" },
     { id: "Workshop", label: "Workshop", dotColor: "bg-amber-500" },
     {
-      id: "PanelDiscussion",
-      label: "Panel Discussion",
+      id: "StudyGroup",
+      label: t("sharing.composer.studyGroup"),
       dotColor: "bg-pink-500",
     },
     {
-      id: "InternalSharing",
-      label: "Internal Sharing",
+      id: "InternalTraining",
+      label: t("sharing.composer.internalTraining"),
       dotColor: "bg-teal-500",
+    },
+    {
+      id: "Sharing",
+      label: t("sharing.composer.sharing"),
+      dotColor: "bg-violet-500",
+    },
+    {
+      id: "Event",
+      label: t("sharing.composer.event"),
+      dotColor: "bg-emerald-500",
+    },
+    {
+      id: "Other",
+      label: t("sharing.composer.other"),
+      dotColor: "bg-zinc-500",
     },
   ];
 

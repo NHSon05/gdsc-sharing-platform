@@ -22,6 +22,49 @@ public class MemberMembershipServiceTests
     }
 
     [Fact]
+    public async Task GetCoreTeam_ReturnsEachActiveCoreTeamMemberOnce()
+    {
+        using var dbContext = CreateDbContext();
+        var service = new MemberMembershipService(dbContext, NullLogger<MemberMembershipService>.Instance);
+        var generation = new ClubGeneration(8);
+        var frontend = new Department { Id = Guid.NewGuid(), Code = "FE", Name = "Frontend", Slug = "frontend" };
+        var backend = new Department { Id = Guid.NewGuid(), Code = "BE", Name = "Backend", Slug = "backend" };
+        var coreRole = new ClubRole(SystemClubRoles.CoreTeam, "Core Team", 30);
+        var leadRole = new ClubRole(SystemClubRoles.Lead, "Lead", 10);
+        var coreUser = new ApplicationUser { Id = Guid.NewGuid(), FullName = "Core Member", DisplayName = "Core" };
+        var formerUser = new ApplicationUser { Id = Guid.NewGuid(), FullName = "Former Core Member" };
+        var leadUser = new ApplicationUser { Id = Guid.NewGuid(), FullName = "Lead Member" };
+        var inactiveUser = new ApplicationUser { Id = Guid.NewGuid(), FullName = "Inactive Member", Status = UserStatus.Inactive };
+
+        dbContext.AddRange(generation, frontend, backend, coreRole, leadRole, coreUser, formerUser, leadUser, inactiveUser);
+        foreach (var (user, department, role, active) in new[]
+        {
+            (coreUser, frontend, coreRole, true),
+            (coreUser, backend, coreRole, true),
+            (formerUser, frontend, coreRole, false),
+            (leadUser, frontend, leadRole, true),
+            (inactiveUser, frontend, coreRole, true)
+        })
+        {
+            var membership = dbContext.ClubMemberships.Local.SingleOrDefault(item => item.UserId == user.Id);
+            if (membership is null)
+            {
+                membership = new ClubMembership(user.Id, generation.Id);
+                dbContext.Add(membership);
+            }
+
+            var departmentMembership = new DepartmentMembership(membership.Id, department.Id);
+            dbContext.AddRange(departmentMembership, new RoleAssignment(departmentMembership.Id, role.Id, isActive: active));
+        }
+        await dbContext.SaveChangesAsync();
+
+        var member = Assert.Single(await service.GetCoreTeamAsync());
+
+        Assert.Equal(coreUser.Id, member.Id);
+        Assert.Equal("Core", member.DisplayName);
+    }
+
+    [Fact]
     public async Task AssignMemberToGen_Valid_ShouldCreateMembership()
     {
         using var dbContext = CreateDbContext();

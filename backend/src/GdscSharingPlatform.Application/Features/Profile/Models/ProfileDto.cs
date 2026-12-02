@@ -30,7 +30,8 @@ public sealed record UserDepartmentMembershipDto(
     Guid Id,
     UserDepartmentSummaryDto Department,
     bool IsPrimary,
-    IReadOnlyList<UserClubRoleDto> Roles);
+    IReadOnlyList<UserClubRoleDto> Roles,
+    bool IsActive = true);
 
 public sealed record UserDepartmentSummaryDto(
     Guid Id,

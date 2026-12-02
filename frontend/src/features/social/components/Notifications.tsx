@@ -11,6 +11,7 @@ import {
   Heart,
   MessageSquare,
   Calendar,
+  Flag,
   ArrowRight,
   Inbox,
   CheckCircle2,
@@ -25,21 +26,27 @@ import {
   useNotifications,
   useUnreadCount,
 } from "../hooks/use-social";
-import type { NotificationResponse, NotificationType } from "../types/social.types";
+import type {
+  NotificationResponse,
+  NotificationType,
+} from "../types/social.types";
 import { notificationRoute } from "../utils/notification-route";
 import { LoadMore, SocialError } from "./SocialFeedback";
+import { LoadingState } from "@/components/ui/loading-state";
 
 function getNotificationIcon(type: NotificationType) {
   switch (type) {
     case "ContentLiked":
-      return <Heart className="size-4 text-rose-500 fill-rose-500/20" />;
+      return <Heart className="size-4 fill-rose-500/20 text-rose-500" />;
     case "ContentCommented":
     case "CommentReplied":
-      return <MessageSquare className="size-4 text-brand fill-brand/20" />;
+      return <MessageSquare className="text-brand fill-brand/20 size-4" />;
     case "ScheduleUpdated":
       return <Calendar className="size-4 text-amber-500" />;
     case "ScheduleCancelled":
       return <Calendar className="size-4 text-rose-500" />;
+    case "ContentReported":
+      return <Flag className="size-4 text-rose-500" />;
     default:
       return <Bell className="size-4 text-neutral-500" />;
   }
@@ -94,7 +101,7 @@ function NotificationItem({
       className={`group relative flex items-start gap-3 rounded-xl border p-3.5 transition-all duration-200 ${
         n.isRead
           ? "border-neutral-200/70 bg-white hover:bg-neutral-50/60 dark:border-zinc-800/80 dark:bg-zinc-900/60 dark:hover:bg-zinc-800/40"
-          : "border-brand-border/40 bg-brand-muted/25 shadow-2xs hover:bg-brand-muted/40 dark:border-brand-border/30 dark:bg-brand-muted/10 dark:hover:bg-brand-muted/20"
+          : "border-brand-border/40 bg-brand-muted/25 hover:bg-brand-muted/40 dark:border-brand-border/30 dark:bg-brand-muted/10 dark:hover:bg-brand-muted/20 shadow-2xs"
       }`}
     >
       {/* Icon Badge */}
@@ -107,13 +114,13 @@ function NotificationItem({
         type="button"
         disabled={read.isPending}
         onClick={() => void open()}
-        className="min-w-0 flex-1 cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-ring"
+        className="focus-visible:outline-ring min-w-0 flex-1 cursor-pointer text-left focus-visible:outline-2"
       >
         <div className="flex items-center gap-2">
           {!n.isRead && (
             <span
               aria-label="Unread"
-              className="inline-block size-2 shrink-0 rounded-full bg-brand"
+              className="bg-brand inline-block size-2 shrink-0 rounded-full"
             />
           )}
           <span
@@ -148,7 +155,7 @@ function NotificationItem({
           onClick={handleMarkRead}
           title={t("notifications.markAsRead")}
           aria-label={t("notifications.markAsRead")}
-          className="size-7 shrink-0 rounded-lg text-neutral-400 opacity-80 transition-opacity hover:bg-neutral-200/60 hover:text-neutral-900 group-hover:opacity-100 dark:text-zinc-500 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+          className="size-7 shrink-0 rounded-lg text-neutral-400 opacity-80 transition-opacity group-hover:opacity-100 hover:bg-neutral-200/60 hover:text-neutral-900 dark:text-zinc-500 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
         >
           {read.isPending ? (
             <Loader2 className="size-3.5 animate-spin" />
@@ -183,10 +190,11 @@ function NotificationList({
   return (
     <div className="space-y-3">
       {query.isPending && (
-        <div className="flex items-center justify-center gap-2 p-8 text-xs text-neutral-400">
-          <Loader2 className="size-4 animate-spin text-brand" />
-          <span>{t("notifications.loading")}</span>
-        </div>
+        <LoadingState
+          className="min-h-0 p-8 text-xs"
+          iconClassName="size-4"
+          label={t("notifications.loading")}
+        />
       )}
 
       <SocialError error={query.error} retry={() => void query.refetch()} />
@@ -237,7 +245,13 @@ export function NotificationBell() {
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger
-        className="relative flex size-9 cursor-pointer items-center justify-center rounded-xl border border-neutral-200/80 bg-white text-neutral-700 shadow-2xs transition-colors hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-ring dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800"
+        render={
+          <Button
+            variant="ghost"
+            size="icon-md"
+            className="size-12 rounded-xl shadow-2xs dark:bg-zinc-900"
+          />
+        }
         aria-label={`${t("notifications.title")}${
           count > 0 ? `, ${count} ${t("notifications.unread")}` : ""
         }`}
@@ -254,7 +268,12 @@ export function NotificationBell() {
       </Popover.Trigger>
 
       <Popover.Portal>
-        <Popover.Positioner side="bottom" align="end" sideOffset={10} className="z-50">
+        <Popover.Positioner
+          side="bottom"
+          align="end"
+          sideOffset={10}
+          className="z-50"
+        >
           <Popover.Popup className="max-h-[80dvh] w-[min(24rem,calc(100vw-2rem))] overflow-y-auto rounded-2xl border border-neutral-200/80 bg-white/95 p-4 shadow-xl backdrop-blur-xl dark:border-zinc-800 dark:bg-zinc-900/95">
             {/* Popover Header */}
             <div className="mb-3 flex items-center justify-between gap-2 border-b border-neutral-100 pb-3 dark:border-zinc-800">
@@ -263,7 +282,7 @@ export function NotificationBell() {
                   {t("notifications.title")}
                 </Popover.Title>
                 {count > 0 && (
-                  <span className="rounded-full bg-brand-muted px-2 py-0.5 text-[10px] font-semibold text-brand">
+                  <span className="bg-brand-muted text-brand rounded-full px-2 py-0.5 text-[10px] font-semibold">
                     {count > 3 ? "3+" : count} {t("notifications.unread")}
                   </span>
                 )}
@@ -275,7 +294,7 @@ export function NotificationBell() {
                   variant="ghost"
                   disabled={markAll.isPending}
                   onClick={() => markAll.mutate(undefined)}
-                  className="h-7 px-2 text-xs text-neutral-500 hover:text-brand dark:text-zinc-400"
+                  className="hover:text-brand h-7 px-2 text-xs text-neutral-500 dark:text-zinc-400"
                 >
                   <CheckCheck className="mr-1 size-3.5" />
                   <span>{t("notifications.markAllAsRead")}</span>
@@ -289,10 +308,7 @@ export function NotificationBell() {
             />
 
             {open && (
-              <NotificationList
-                compact
-                onNavigate={() => setOpen(false)}
-              />
+              <NotificationList compact onNavigate={() => setOpen(false)} />
             )}
 
             {/* Popover Footer */}
@@ -300,7 +316,7 @@ export function NotificationBell() {
               <Link
                 href="/notifications"
                 onClick={() => setOpen(false)}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand transition-colors hover:underline"
+                className="text-brand inline-flex items-center gap-1.5 text-xs font-semibold transition-colors hover:underline"
               >
                 <span>{t("notifications.viewAll")}</span>
                 <ArrowRight className="size-3" />
@@ -378,10 +394,8 @@ export function NotificationsPage() {
           <span>{t("notifications.unread")}</span>
           {count > 0 && (
             <span
-              className={`rounded-full px-1.5 py-0.2 text-[10px] font-bold ${
-                unread
-                  ? "bg-white/20 text-white"
-                  : "bg-rose-500 text-white"
+              className={`py-0.2 rounded-full px-1.5 text-[10px] font-bold ${
+                unread ? "bg-white/20 text-white" : "bg-rose-500 text-white"
               }`}
             >
               {count > 3 ? "3+" : count}

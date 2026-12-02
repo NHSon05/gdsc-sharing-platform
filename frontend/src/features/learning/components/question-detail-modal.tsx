@@ -9,8 +9,9 @@ import {
 } from "@/components/ui/dialog";
 import { QuestionAnswerView } from "./question-answer-view";
 import { useInterviewQuestionDetailQuery } from "../hooks/use-interview-question-detail-query";
-import { Loader2, Copy, Check } from "lucide-react";
+import { Copy, Check } from "lucide-react";
 import { useTranslation } from "@/core/i18n/i18n.context";
+import { LoadingState } from "@/components/ui/loading-state";
 
 export interface QuestionDetailModalProps {
   questionId: string | null;
@@ -83,7 +84,7 @@ export function QuestionDetailModal({
         <DialogHeader className="space-y-3 pb-2 text-left">
           <div className="flex items-center gap-2">
             {indexNumber !== undefined && (
-              <span className="text-xs font-mono font-bold text-neutral-400 dark:text-zinc-500">
+              <span className="font-mono text-xs font-bold text-neutral-400 dark:text-zinc-500">
                 #{indexNumber}
               </span>
             )}
@@ -91,7 +92,7 @@ export function QuestionDetailModal({
           </div>
 
           <div className="flex items-start justify-between gap-4">
-            <DialogTitle className="text-base font-bold leading-snug text-neutral-900 sm:text-lg dark:text-white">
+            <DialogTitle className="text-base leading-snug font-bold text-neutral-900 sm:text-lg dark:text-white">
               {question}
             </DialogTitle>
 
@@ -111,12 +112,11 @@ export function QuestionDetailModal({
         </DialogHeader>
 
         {isLoading ? (
-          <div className="flex min-h-48 flex-col items-center justify-center">
-            <Loader2 className="size-7 animate-spin text-brand" />
-            <p className="mt-2 text-xs font-semibold text-neutral-500 dark:text-zinc-400">
-              {t("learning.loadingDetail")}
-            </p>
-          </div>
+          <LoadingState
+            className="min-h-48 flex-col text-xs font-semibold text-neutral-500 dark:text-zinc-400"
+            iconClassName="size-7"
+            label={t("learning.loadingDetail")}
+          />
         ) : (
           <div className="mt-4 border-t border-neutral-100 pt-4 dark:border-zinc-800">
             <QuestionAnswerView answer={answer} />

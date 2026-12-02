@@ -7,6 +7,7 @@ import { RoadmapPillItem } from "./RoadmapPillItem";
 import { RoadmapCard } from "./RoadmapCard";
 import { RoadmapFilters } from "./RoadmapFilters";
 import { CreateRoadmapDialog } from "./modals/CreateRoadmapDialog";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Button } from "@/components/ui/button";
 import { useSessionStore } from "@/core/session/session.store";
 import { selectCurrentUser } from "@/core/session/session.selectors";
@@ -92,7 +93,7 @@ export function RoadmapCatalogView() {
   };
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto">
       {/* Top Header Controls */}
       <div className="space-y-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -107,36 +108,23 @@ export function RoadmapCatalogView() {
 
           {/* Action Bar */}
           <div className="flex flex-wrap items-center gap-2.5">
-            {/* View Mode Switcher */}
-            <div className="flex h-10 items-center rounded-full border border-neutral-200/90 bg-white p-1 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
-              <button
-                type="button"
-                onClick={() => setViewMode("pill")}
-                className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition-all duration-200 ${
-                  viewMode === "pill"
-                    ? "bg-brand text-brand-foreground shadow-[0_2px_8px_var(--brand-glow)]"
-                    : "text-neutral-500 hover:text-neutral-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-                }`}
-                title="Pill Grid View"
-                aria-label="Pill Grid View"
-              >
-                <LayoutGrid className="size-4" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setViewMode("card")}
-                className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-full transition-all duration-200 ${
-                  viewMode === "card"
-                    ? "bg-brand text-brand-foreground shadow-[0_2px_8px_var(--brand-glow)]"
-                    : "text-neutral-500 hover:text-neutral-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-                }`}
-                title="Detailed Card View"
-                aria-label="Detailed Card View"
-              >
-                <List className="size-4" />
-              </button>
-            </div>
+            <SegmentedControl
+              label="Roadmap view"
+              value={viewMode}
+              onValueChange={setViewMode}
+              options={[
+                {
+                  value: "pill",
+                  label: "Pill Grid View",
+                  icon: <LayoutGrid className="size-4" />,
+                },
+                {
+                  value: "card",
+                  label: "Detailed Card View",
+                  icon: <List className="size-4" />,
+                },
+              ]}
+            />
 
             {/* Bookmarks Filter Pill */}
             <Button

@@ -10,7 +10,11 @@ export function notificationRoute(route: string | null): string | null {
     const url = new URL(route, "https://app.invalid");
     if (
       url.origin !== "https://app.invalid" ||
-      !(url.pathname.startsWith("/sharing/") || url.pathname === "/schedule")
+      !(
+        url.pathname.startsWith("/sharing/") ||
+        url.pathname === "/schedule" ||
+        url.pathname === "/admin"
+      )
     )
       return null;
     return url.pathname + url.search + url.hash;

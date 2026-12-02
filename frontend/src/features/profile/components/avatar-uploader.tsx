@@ -2,13 +2,7 @@
 
 import React, { useState, useRef } from "react";
 import Image from "next/image";
-import {
-  UploadCloud,
-  Trash2,
-  Camera,
-  Loader2,
-  AlertCircle,
-} from "lucide-react";
+import { UploadCloud, Trash2, Camera, AlertCircle } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -221,13 +215,8 @@ export function AvatarUploader({
               size="md"
               disabled={isPending}
               onClick={handleUpload}
-              leftIcon={
-                isPending ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <Camera className="size-4" />
-                )
-              }
+              loading={isPending}
+              leftIcon={<Camera className="size-4" />}
             >
               {isPending ? "Đang tải lên..." : "Tải lên ảnh mới"}
             </Button>

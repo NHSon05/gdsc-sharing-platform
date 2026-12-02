@@ -11,9 +11,19 @@ GET  /api/sharing/contents/mine
 GET  /api/sharing/contents/mine/{id}
 POST /api/sharing/contents
 PATCH  /api/sharing/contents/{id}
-POST /api/sharing/contents/{id}/submit
-POST /api/sharing/contents/{id}/withdraw
+POST /api/sharing/contents/{id}/publish
+POST /api/sharing/contents/{id}/reports
 ```
+
+`publish` (chỉ Owner, cần `If-Match`) đăng bài ngay từ `Draft`, không qua bước duyệt.
+
+`reports` cho thành viên báo cáo bài đã xuất bản. Không thể báo cáo bài của chính mình (`400`), mỗi người chỉ có một báo cáo đang mở cho mỗi bài (`409`). Admin nhận thông báo `ContentReported`.
+
+```json
+{ "reason": "Spam", "details": "Bài viết quảng cáo khóa học." }
+```
+
+`reason`: `Spam`, `Inappropriate`, `Misinformation`, `Copyright`, `Other`. `details` tối đa 2000 ký tự, bắt buộc khi `reason` là `Other`.
 
 Query danh sách:
 
@@ -65,24 +75,24 @@ Request tạo link:
 
 Upload tệp sử dụng `multipart/form-data` gồm `title`, `description`, `sortOrder` và `file`.
 
-## 3. Admin duyệt nội dung
+## 3. Admin quản lý nội dung và báo cáo
 
 ```http
 GET  /api/admin/sharing/contents
 GET  /api/admin/sharing/contents/{id}
-POST /api/admin/sharing/contents/{id}/approve
-POST /api/admin/sharing/contents/{id}/reject
 POST /api/admin/sharing/contents/{id}/return-to-draft
 POST /api/admin/sharing/contents/{id}/archive
+GET  /api/admin/sharing/reports?status=Open&page=1&pageSize=20
+POST /api/admin/sharing/reports/{reportId}/handle
 ```
 
-Request từ chối:
+Xử lý báo cáo đang mở:
 
 ```json
-{
-  "reviewNote": "Vui lòng bổ sung ví dụ minh họa và nguồn tham khảo."
-}
+{ "status": "Resolved" }
 ```
+
+`status` là `Resolved` hoặc `Dismissed`. Báo cáo đã xử lý không đổi được nữa (`400`). Muốn gỡ bài, Admin dùng `archive`.
 
 ## 4. Quản lý Tag
 

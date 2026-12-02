@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { formatDistanceToNow, parseISO } from "date-fns";
 import { vi, enUS } from "date-fns/locale";
@@ -18,46 +18,52 @@ import {
   Sparkles,
   FileEdit,
   Send,
-  RotateCcw,
-  MessageSquare,
   ChevronDown,
   ChevronUp,
   Loader2,
 } from "lucide-react";
 import { useContentBySlugQuery } from "../../hooks/use-content-detail-query";
 import { MarkdownViewer } from "../common/MarkdownViewer";
-import { ContentDiscussion } from "@/features/social";
+import { ContentDiscussion, useRealtimeGroup } from "@/features/social";
 
 export interface FeedPostCardProps {
   content: ContentSummary;
   className?: string;
   onEdit?: (content: ContentSummary) => void;
-  onSubmitReview?: (content: ContentSummary) => void;
-  onWithdraw?: (content: ContentSummary) => void;
-  onViewNote?: (content: ContentSummary) => void;
-  isSubmitting?: boolean;
-  isWithdrawing?: boolean;
+  onPublish?: (content: ContentSummary) => void;
+  isPublishing?: boolean;
 }
 
 export function FeedPostCard({
   content,
   className,
   onEdit,
-  onSubmitReview,
-  onWithdraw,
-  onViewNote,
-  isSubmitting = false,
-  isWithdrawing = false,
+  onPublish,
+  isPublishing = false,
 }: FeedPostCardProps) {
   const { t, locale } = useTranslation();
   const [copied, setCopied] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isVisible, setIsVisible] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const isPublished = content.status === "Published";
+
+  useEffect(() => {
+    const card = cardRef.current;
+    if (!card || !isPublished || !("IntersectionObserver" in window)) return;
+
+    const observer = new IntersectionObserver(([entry]) => {
+      setIsVisible(entry.isIntersecting);
+    });
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, [isPublished]);
+
+  useRealtimeGroup("Content", content.id, isPublished && isVisible);
 
   // Fetch full article content on demand
-  const { data: detailData, isLoading: isLoadingDetail } = useContentBySlugQuery(
-    content.slug,
-    true
-  );
+  const { data: detailData, isLoading: isLoadingDetail } =
+    useContentBySlugQuery(content.slug, true);
 
   const primaryAuthor =
     content.authors.find((a) => a.role === "Owner") ?? content.authors[0];
@@ -101,10 +107,12 @@ export function FeedPostCard({
 
   const bodyMarkdown = detailData?.bodyMarkdown ?? "";
   const displayContent = bodyMarkdown || content.summary;
-  const isLongContent = displayContent.length > 300 || displayContent.split("\n").length > 6;
+  const isLongContent =
+    displayContent.length > 300 || displayContent.split("\n").length > 6;
 
   return (
     <Card
+      ref={cardRef}
       variant="default"
       className={`group hover:border-brand/40 dark:hover:border-brand/40 relative overflow-hidden rounded-2xl border border-neutral-200/80 bg-white p-6 shadow-2xs transition-all duration-300 hover:shadow-lg dark:border-zinc-800 dark:bg-zinc-900/90 ${className ?? ""}`}
     >
@@ -185,7 +193,7 @@ export function FeedPostCard({
             <div
               className={`overflow-hidden transition-all duration-300 ${
                 !isExpanded && isLongContent
-                  ? "max-h-56 mask-gradient-b"
+                  ? "mask-gradient-b max-h-56"
                   : "max-h-none"
               }`}
               style={
@@ -273,7 +281,7 @@ export function FeedPostCard({
           )}
         </div>
 
-        {/* Author Actions (Edit, Review, Withdraw...) */}
+        {/* Author Actions (Edit, Publish) */}
         <div className="flex flex-wrap items-center gap-2">
           {onEdit && (
             <Button
@@ -291,53 +299,20 @@ export function FeedPostCard({
             </Button>
           )}
 
-          {content.status === "Draft" && onSubmitReview && (
+          {content.status === "Draft" && onPublish && (
             <Button
               variant="brand"
               size="sm"
-              disabled={isSubmitting}
+              loading={isPublishing}
+              leftIcon={<Send className="size-3.5" />}
               onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                onSubmitReview(content);
+                onPublish(content);
               }}
               className="h-8 text-xs font-semibold"
             >
-              <Send className="mr-1.5 size-3.5" />
-              <span>{t("sharing.submitForReview") || "Gửi duyệt"}</span>
-            </Button>
-          )}
-
-          {content.status === "PendingReview" && onWithdraw && (
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={isWithdrawing}
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                onWithdraw(content);
-              }}
-              className="h-8 text-xs font-semibold text-amber-600 hover:text-amber-700 dark:text-amber-400"
-            >
-              <RotateCcw className="mr-1.5 size-3.5" />
-              <span>{t("sharing.withdraw") || "Thu hồi"}</span>
-            </Button>
-          )}
-
-          {content.status === "Rejected" && onViewNote && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-                onViewNote(content);
-              }}
-              className="h-8 text-xs font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-400"
-            >
-              <MessageSquare className="mr-1.5 size-3.5 text-rose-500" />
-              <span>{t("sharing.reviewNote") || "Lý do từ chối"}</span>
+              <span>{t("sharing.sharePost")}</span>
             </Button>
           )}
         </div>

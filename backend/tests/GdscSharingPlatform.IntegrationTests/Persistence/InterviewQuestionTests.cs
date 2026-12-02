@@ -92,11 +92,43 @@ public sealed class InterviewQuestionTests
         }
         finally { await postgres.DropAsync(); }
     }
-    private static InterviewQuestion NewQuestion(string status, string question, bool review)
+    [PostgresFact]
+    public async Task ListAsync_OrdersMemberQuestionsByDifficultyBeforePaging()
     {
-        var id = Guid.NewGuid();
-        return new() { Id = id, Status = status, Data = JsonSerializer.Serialize(new {
-            id, question, slug = id.ToString(), level = "basic", access = "free", needsReview = review,
+        var postgres = PostgresTestDatabase.FromEnvironment()!;
+        await postgres.CreateAsync();
+        try
+        {
+            await using var db = new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>().UseNpgsql(postgres.ConnectionString).Options);
+            await db.Database.MigrateAsync();
+
+            var advanced = NewQuestion("published", "Advanced question", false, "advanced", Guid.Parse("00000000-0000-0000-0000-000000000001"));
+            var basicFirst = NewQuestion("published", "First basic question", false, "basic", Guid.Parse("00000000-0000-0000-0000-000000000002"));
+            var intermediate = NewQuestion("published", "Intermediate question", false, "intermediate", Guid.Parse("00000000-0000-0000-0000-000000000003"));
+            var basicSecond = NewQuestion("published", "Second basic question", false, "basic", Guid.Parse("00000000-0000-0000-0000-000000000004"));
+            db.AddRange(basicSecond, intermediate, advanced, basicFirst);
+            await db.SaveChangesAsync();
+
+            var reader = new InterviewQuestionService(db, new User(RoleNames.Member));
+            var firstPage = await reader.ListAsync(new() { PageSize = 2 }, false, default);
+            var secondPage = await reader.ListAsync(new() { Page = 2, PageSize = 2 }, false, default);
+
+            Assert.Equal(4, firstPage.Total);
+            Assert.Equal(new[] { basicFirst.Id, basicSecond.Id }, firstPage.Items.Select(question => question.Id));
+            Assert.Equal(new[] { intermediate.Id, advanced.Id }, secondPage.Items.Select(question => question.Id));
+
+            var admin = new InterviewQuestionService(db, new User(RoleNames.Admin));
+            var adminPage = await admin.ListAsync(new() { PageSize = 1 }, true, default);
+            Assert.Equal(advanced.Id, Assert.Single(adminPage.Items).Id);
+        }
+        finally { await postgres.DropAsync(); }
+    }
+
+    private static InterviewQuestion NewQuestion(string status, string question, bool review, string level = "basic", Guid? id = null)
+    {
+        var questionId = id ?? Guid.NewGuid();
+        return new() { Id = questionId, Status = status, Data = JsonSerializer.Serialize(new {
+            id = questionId, question, slug = questionId.ToString(), level, access = "free", needsReview = review,
             departments = new[] { "backend" }, topics = new[] { "postgresql" }, answer = new { summary = new[] { "Sample" } }
         }) };
     }

@@ -235,14 +235,14 @@ export function EventCalendar({
   return (
     <div
       className={cn(
-        "flex w-full flex-col gap-6 border border-neutral-200/80 bg-white p-6 font-sans shadow-sm transition-colors select-none lg:flex-row dark:border-zinc-800/80 dark:bg-[#0C0C0E]",
+        "grid w-full grid-cols-1 gap-4 border border-neutral-200/80 bg-white p-4 font-sans shadow-sm transition-colors select-none @min-[31rem]/schedule:grid-cols-[clamp(11.5rem,30cqw,18rem)_minmax(0,1fr)] @2xl/schedule:gap-6 @2xl/schedule:p-6 dark:border-zinc-800/80 dark:bg-[#0C0C0E]",
         className
       )}
     >
       {/* ====================================================================
           LEFT SIDEBAR: Add Event + Mini Calendar + Category Checkboxes
           ==================================================================== */}
-      <div className="w-full shrink-0 space-y-6 lg:w-72">
+      <div className="min-w-0 space-y-6">
         {/* + Add event Button with Brand Color */}
         <button
           type="button"
@@ -306,9 +306,9 @@ export function EventCalendar({
           ==================================================================== */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Control Header Bar */}
-        <div className="flex flex-col gap-4 border-b border-neutral-200/80 pb-5 sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800/80">
+        <div className="flex flex-col gap-4 border-b border-neutral-200/80 pb-5 @2xl/schedule:flex-row @2xl/schedule:flex-wrap @2xl/schedule:items-center @2xl/schedule:justify-between dark:border-zinc-800/80">
           {/* Left Month & Nav Buttons */}
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <h2 className="text-xl font-bold tracking-tight text-neutral-900 sm:text-2xl dark:text-white">
               {format(activeDate, "MMMM yyyy")}
             </h2>
@@ -345,7 +345,7 @@ export function EventCalendar({
           {/* Right Controls: View Mode Pill Group + Header Actions (e.g. Calendar/List Toggle) */}
           <div className="flex flex-wrap items-center gap-2.5">
             {/* View Mode Pill Group: Day | Week | Month | Year */}
-            <div className="flex items-center rounded-2xl border border-neutral-200/80 bg-neutral-100/80 p-1 dark:border-zinc-800 dark:bg-zinc-900">
+            <div className="flex flex-wrap items-center rounded-2xl border border-neutral-200/80 bg-neutral-100/80 p-1 dark:border-zinc-800 dark:bg-zinc-900">
               {viewModes.map((vm) => (
                 <button
                   key={vm.key}
@@ -369,7 +369,7 @@ export function EventCalendar({
 
         {/* Schedule Grid Table */}
         <div className="flex-1 overflow-x-auto">
-          <div className="w-full min-w-[750px]">
+          <div className="w-full min-w-[32rem]">
             {/* Week Header Row */}
             <div className="grid grid-cols-[64px_repeat(7,minmax(0,1fr))] border-b border-neutral-200/80 text-center dark:border-zinc-800/80">
               {/* Timezone header */}

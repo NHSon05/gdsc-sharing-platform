@@ -869,6 +869,55 @@ namespace GdscSharingPlatform.Infrastructure.Persistence.Migrations
                     b.ToTable("ContentLikes", "gdsc");
                 });
 
+            modelBuilder.Entity("GdscSharingPlatform.Domain.Sharing.ContentReport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Details")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTimeOffset?>("HandledAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("HandledByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Reason")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("ReporterUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("SharingContentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("HandledByUserId");
+
+                    b.HasIndex("ReporterUserId");
+
+                    b.HasIndex("SharingContentId", "ReporterUserId")
+                        .IsUnique()
+                        .HasFilter("\"Status\" = 0");
+
+                    b.HasIndex("Status", "CreatedAtUtc");
+
+                    b.ToTable("ContentReports", "gdsc");
+                });
+
             modelBuilder.Entity("GdscSharingPlatform.Domain.Sharing.Notification", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1266,6 +1315,10 @@ namespace GdscSharingPlatform.Infrastructure.Persistence.Migrations
                         .HasMaxLength(4000)
                         .HasColumnType("character varying(4000)");
 
+                    b.Property<string>("CoverImageUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
@@ -1286,6 +1339,14 @@ namespace GdscSharingPlatform.Infrastructure.Persistence.Migrations
                         .HasColumnType("character varying(500)");
 
                     b.Property<string>("MeetingUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.Property<string>("RegistrationUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.Property<string>("ResourceUrl")
                         .HasMaxLength(2048)
                         .HasColumnType("character varying(2048)");
 
@@ -1361,6 +1422,21 @@ namespace GdscSharingPlatform.Infrastructure.Persistence.Migrations
                     b.HasIndex("ClubGenerationId");
 
                     b.ToTable("SharingScheduleAudienceGenerations", "gdsc");
+                });
+
+            modelBuilder.Entity("GdscSharingPlatform.Domain.Sharing.SharingScheduleAudienceRole", b =>
+                {
+                    b.Property<Guid>("SharingScheduleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClubRoleId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("SharingScheduleId", "ClubRoleId");
+
+                    b.HasIndex("ClubRoleId");
+
+                    b.ToTable("SharingScheduleAudienceRoles", "gdsc");
                 });
 
             modelBuilder.Entity("GdscSharingPlatform.Domain.Sharing.SharingScheduleContent", b =>
@@ -2019,6 +2095,26 @@ namespace GdscSharingPlatform.Infrastructure.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("GdscSharingPlatform.Domain.Sharing.ContentReport", b =>
+                {
+                    b.HasOne("GdscSharingPlatform.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("HandledByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("GdscSharingPlatform.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("ReporterUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("GdscSharingPlatform.Domain.Sharing.SharingContent", null)
+                        .WithMany()
+                        .HasForeignKey("SharingContentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("GdscSharingPlatform.Domain.Sharing.Notification", b =>
                 {
                     b.HasOne("GdscSharingPlatform.Infrastructure.Identity.ApplicationUser", null)
@@ -2162,6 +2258,23 @@ namespace GdscSharingPlatform.Infrastructure.Persistence.Migrations
 
                     b.HasOne("GdscSharingPlatform.Domain.Sharing.SharingSchedule", "Schedule")
                         .WithMany("AudienceGenerations")
+                        .HasForeignKey("SharingScheduleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Schedule");
+                });
+
+            modelBuilder.Entity("GdscSharingPlatform.Domain.Sharing.SharingScheduleAudienceRole", b =>
+                {
+                    b.HasOne("GdscSharingPlatform.Domain.Memberships.ClubRole", null)
+                        .WithMany()
+                        .HasForeignKey("ClubRoleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("GdscSharingPlatform.Domain.Sharing.SharingSchedule", "Schedule")
+                        .WithMany("AudienceRoles")
                         .HasForeignKey("SharingScheduleId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
@@ -2348,6 +2461,8 @@ namespace GdscSharingPlatform.Infrastructure.Persistence.Migrations
                     b.Navigation("AudienceDepartments");
 
                     b.Navigation("AudienceGenerations");
+
+                    b.Navigation("AudienceRoles");
 
                     b.Navigation("Contents");
 

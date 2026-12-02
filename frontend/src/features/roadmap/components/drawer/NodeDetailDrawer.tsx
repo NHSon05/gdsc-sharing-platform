@@ -1,5 +1,6 @@
 "use client";
 
+import { formatFileSize } from "@/lib/utils";
 import React, { useState } from "react";
 import { useNodeDetailQuery } from "../../hooks/use-node-detail-query";
 import { downloadResourceFile } from "../../api/roadmap.api";
@@ -37,13 +38,6 @@ interface NodeDetailDrawerProps {
   onOpenAddResource: (nodeId: string) => void;
   onToggleNodeStatus?: (nodeId: string, currentActive: boolean) => void;
   onDeleteResource?: (resourceId: string) => void;
-}
-
-function formatFileSize(bytes: number | null): string {
-  if (!bytes) return "0 KB";
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 export function NodeDetailDrawer({
@@ -274,7 +268,9 @@ export function NodeDetailDrawer({
                             </h5>
                             <div className="flex items-center gap-2 text-[11px] text-neutral-500 dark:text-zinc-400">
                               {res.resourceType === "File" && (
-                                <span>{formatFileSize(res.fileSize)}</span>
+                                <span>
+                                  {formatFileSize(res.fileSize) || "0 KB"}
+                                </span>
                               )}
                               {res.description && (
                                 <span className="max-w-[150px] truncate">

@@ -37,6 +37,7 @@ public sealed partial class SharingEndpointsTests : IAsyncLifetime
         _factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
         {
             builder.UseEnvironment("Development");
+            builder.UseWebRoot(Path.Combine(_root, "web"));
             builder.ConfigureAppConfiguration((_, config) => config.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["SeedAdmin:Enabled"] = "false", ["SeedMember:Enabled"] = "false",
@@ -98,7 +99,7 @@ public sealed partial class SharingEndpointsTests : IAsyncLifetime
         AudienceScope.AllMembers, presenters ?? [], [], [], [], MeetingUrl: "https://meet.example.com/private-token");
 
     [Fact]
-    public async Task ContentWorkflow_DraftPrivate_ContributorRejectedOnly_PublishedOwnerEdits_StaleFails()
+    public async Task ContentWorkflow_DraftPrivate_OwnerPublishesDirectly_PublishedOwnerEdits_StaleFails()
     {
         var request = Content();
         var content = await Read<ContentResponse>(await _owner.PostAsJsonAsync("/api/sharing/contents", request, Json), HttpStatusCode.Created);
@@ -107,30 +108,27 @@ public sealed partial class SharingEndpointsTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, (await _other.GetAsync($"/api/sharing/contents/mine/{id}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await _other.GetAsync($"/api/sharing/contents/{id}/resources")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await Mutate(_other, HttpMethod.Patch, $"/api/sharing/contents/{id}", 0, request)).StatusCode);
-        content = await Read<ContentResponse>(await Mutate(_owner, HttpMethod.Post, $"/api/sharing/contents/{id}/submit", 0));
-        Assert.Equal(SharingContentStatus.PendingReview, content.Content.Status);
-        Assert.Equal(HttpStatusCode.BadRequest, (await Mutate(_owner, HttpMethod.Patch, $"/api/sharing/contents/{id}", 1, request)).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await Mutate(_admin, HttpMethod.Post, $"/api/admin/sharing/contents/{id}/reject", 1, new ReviewRequest(""))).StatusCode);
-        content = await Read<ContentResponse>(await Mutate(_admin, HttpMethod.Post, $"/api/admin/sharing/contents/{id}/reject", 1, new ReviewRequest("Add examples")));
-        content = await Read<ContentResponse>(await Mutate(_other, HttpMethod.Patch, $"/api/sharing/contents/{id}", 2, request with { BodyMarkdown = "# Revised" }));
-        Assert.Equal(3, content.Content.Version);
-        Assert.Equal(HttpStatusCode.Forbidden, (await Mutate(_other, HttpMethod.Post, $"/api/sharing/contents/{id}/submit", 3)).StatusCode);
-        content = await Read<ContentResponse>(await Mutate(_owner, HttpMethod.Post, $"/api/sharing/contents/{id}/submit", 3));
-        content = await Read<ContentResponse>(await Mutate(_admin, HttpMethod.Post, $"/api/admin/sharing/contents/{id}/approve", 4));
-        Assert.Null(content.ReviewNote);
+        Assert.Equal(HttpStatusCode.Forbidden, (await Mutate(_other, HttpMethod.Post, $"/api/sharing/contents/{id}/publish", 0)).StatusCode);
+        content = await Read<ContentResponse>(await Mutate(_owner, HttpMethod.Post, $"/api/sharing/contents/{id}/publish", 0));
+        Assert.Equal(SharingContentStatus.Published, content.Content.Status);
         var publishedAt = content.Content.PublishedAtUtc;
-        Assert.Equal(HttpStatusCode.PreconditionFailed, (await Mutate(_owner, HttpMethod.Post, $"/api/sharing/contents/{id}/withdraw", 4)).StatusCode);
-        content = await Read<ContentResponse>(await Mutate(_owner, HttpMethod.Patch, $"/api/sharing/contents/{id}", 5, request with { BodyMarkdown = "# Published edit", ContributorUserIds = [] }));
+        Assert.NotNull(publishedAt);
+        Assert.Equal(HttpStatusCode.PreconditionFailed, (await Mutate(_owner, HttpMethod.Patch, $"/api/sharing/contents/{id}", 0, request)).StatusCode);
+        content = await Read<ContentResponse>(await Mutate(_owner, HttpMethod.Patch, $"/api/sharing/contents/{id}", 1, request with { BodyMarkdown = "# Published edit", ContributorUserIds = [] }));
         Assert.Equal(SharingContentStatus.Published, content.Content.Status);
         Assert.Equal(publishedAt, content.Content.PublishedAtUtc);
         Assert.Single(content.Authors);
+        Assert.Equal(HttpStatusCode.BadRequest, (await Mutate(_owner, HttpMethod.Patch,
+            $"/api/sharing/contents/{id}", content.Content.Version, request with { Slug = "new-published-url" })).StatusCode);
         Assert.Equal("# Published edit", (await Read<ContentResponse>(await _other.GetAsync("/api/sharing/contents/sharing-test"))).BodyMarkdown);
-        content = await Read<ContentResponse>(await Mutate(_admin, HttpMethod.Post, $"/api/admin/sharing/contents/{id}/archive", 6));
-        content = await Read<ContentResponse>(await Mutate(_admin, HttpMethod.Post, $"/api/admin/sharing/contents/{id}/return-to-draft", 7));
+        content = await Read<ContentResponse>(await Mutate(_admin, HttpMethod.Post, $"/api/admin/sharing/contents/{id}/archive", 2));
+        content = await Read<ContentResponse>(await Mutate(_admin, HttpMethod.Post, $"/api/admin/sharing/contents/{id}/return-to-draft", 3));
         Assert.Equal(SharingContentStatus.Draft, content.Content.Status);
+        content = await Read<ContentResponse>(await Mutate(_owner, HttpMethod.Post, $"/api/sharing/contents/{id}/publish", 4));
+        Assert.Equal(publishedAt, content.Content.PublishedAtUtc);
         using var scope = _factory.Services.CreateScope();
         var audit = await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Set<SharingAuditEntry>().Where(x => x.EntityId == id).ToListAsync();
-        Assert.Contains(audit, x => x.Action == "Approve"); Assert.Contains(audit, x => x.Action == "RemoveAuthor");
+        Assert.Contains(audit, x => x.Action == "Publish"); Assert.Contains(audit, x => x.Action == "RemoveAuthor");
         Assert.All(audit, x => Assert.False(string.IsNullOrWhiteSpace(x.TraceId)));
     }
 
@@ -254,8 +252,7 @@ public sealed partial class SharingEndpointsTests : IAsyncLifetime
             var request = Content($"list-{i}") with { TagIds = [tag.Id] };
             var content = await Read<ContentResponse>(await _owner.PostAsJsonAsync("/api/sharing/contents", request, Json), HttpStatusCode.Created);
             if (i == 2) continue;
-            await Read<ContentResponse>(await Mutate(_owner, HttpMethod.Post, $"/api/sharing/contents/{content.Content.Id}/submit", 0));
-            await Read<ContentResponse>(await Mutate(_admin, HttpMethod.Post, $"/api/admin/sharing/contents/{content.Content.Id}/approve", 1));
+            await Read<ContentResponse>(await Mutate(_owner, HttpMethod.Post, $"/api/sharing/contents/{content.Content.Id}/publish", 0));
         }
         var url = $"/api/sharing/contents?tagId={tag.Id}&authorId={_ownerId}&pageSize=1&sort=oldest";
         var first = await Read<SharingPage<ContentSummary>>(await _other.GetAsync(url));
@@ -321,6 +318,101 @@ public sealed partial class SharingEndpointsTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ComposerImage_MemberUpload_CanBeUsedInBlogCoverAndMarkdown()
+    {
+        const string uploadPath = "/api/v1/sharing/images";
+        var png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aegAAAABJRU5ErkJggg==");
+        using var form = new MultipartFormDataContent();
+        var file = new ByteArrayContent(png);
+        file.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+        form.Add(file, "file", "screenshot.png");
+
+        using var anonymous = _factory.CreateClient();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await anonymous.PostAsync(uploadPath, form)).StatusCode);
+        var upload = await Read<JsonElement>(await _owner.PostAsync(uploadPath, form), HttpStatusCode.Created);
+        var imageUrl = upload.GetProperty("url").GetString()!;
+        Assert.StartsWith("/uploads/sharing/", imageUrl);
+        var image = await _owner.GetAsync(imageUrl);
+        Assert.Equal("image/png", image.Content.Headers.ContentType?.MediaType);
+        Assert.Equal("nosniff", Assert.Single(image.Headers.GetValues("X-Content-Type-Options")));
+        Assert.Equal(png, await image.Content.ReadAsByteArrayAsync());
+
+        var article = Content("with-picture") with { CoverImageUrl = imageUrl, BodyMarkdown = $"![Screenshot]({imageUrl})" };
+        var saved = await Read<ContentResponse>(await _owner.PostAsJsonAsync("/api/sharing/contents", article, Json), HttpStatusCode.Created);
+        Assert.Equal(imageUrl, saved.Content.CoverImageUrl);
+        Assert.Equal(article.BodyMarkdown, saved.BodyMarkdown);
+    }
+
+    [Fact]
+    public async Task ComposerSharing_RequiresALink_AndPublishesToRoleOrDepartment()
+    {
+        Guid roleId, departmentId, assignmentId;
+        var (departmentMember, departmentMemberId) = await ClientAsync(RoleNames.Member);
+        using var invitedByDepartment = departmentMember;
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            var generation = new ClubGeneration(96);
+            var otherDepartment = new GdscSharingPlatform.Domain.Departments.Department
+                { Code = "COMPOSER", Name = "Composer test", Slug = "composer-test" };
+            var targetDepartment = new GdscSharingPlatform.Domain.Departments.Department
+                { Code = "COMP_TARGET", Name = "Composer target", Slug = "composer-target" };
+            var role = await db.ClubRoles.SingleAsync(r => r.Code == SystemClubRoles.CoreTeam);
+            var roleMember = new ClubMembership(_otherId, generation.Id);
+            var roleMemberDepartment = new DepartmentMembership(roleMember.Id, otherDepartment.Id);
+            var assignment = new RoleAssignment(roleMemberDepartment.Id, role.Id);
+            var byDepartment = new ClubMembership(departmentMemberId, generation.Id);
+            roleId = role.Id;
+            departmentId = targetDepartment.Id;
+            assignmentId = assignment.Id;
+            db.AddRange(generation, otherDepartment, targetDepartment, roleMember, roleMemberDepartment, assignment,
+                byDepartment, new DepartmentMembership(byDepartment.Id, targetDepartment.Id));
+            await db.SaveChangesAsync();
+        }
+
+        const string path = "/api/sharing/schedules?publish=true";
+        var start = DateTime.SpecifyKind(DateTime.UtcNow.AddDays(3), DateTimeKind.Unspecified);
+        var request = Schedule() with
+        {
+            SharingType = SharingType.Sharing,
+            Description = "Compare two query plans",
+            StartsAtLocal = start,
+            EndsAtLocal = start.AddHours(1),
+            TimeZoneId = "UTC",
+            AudienceScope = AudienceScope.SelectedAudience,
+            DepartmentIds = [departmentId],
+            ClubRoleIds = [roleId],
+        };
+        Assert.Equal(HttpStatusCode.BadRequest, (await _admin.PostAsJsonAsync(path, request, Json)).StatusCode);
+        request = request with { Details = new(null, "https://example.com/materials", null) };
+        var memberPost = await Read<ScheduleResponse>(await _owner.PostAsJsonAsync(path, request, Json), HttpStatusCode.Created);
+        Assert.Equal(SharingScheduleStatus.Scheduled, memberPost.Status);
+        Assert.Equal(_ownerId, Assert.Single(memberPost.Presenters).UserId);
+        var schedule = await Read<ScheduleResponse>(
+            await _admin.PostAsJsonAsync(path, request, Json), HttpStatusCode.Created);
+        Assert.Equal(SharingScheduleStatus.Scheduled, schedule.Status);
+        Assert.Equal(roleId, Assert.Single(schedule.ClubRoleIds!));
+        Assert.Equal(request.Details.ResourceUrl, schedule.ResourceUrl);
+
+        var detail = $"/api/sharing/schedules/{schedule.Id}";
+        Assert.Equal(HttpStatusCode.NotFound, (await _owner.GetAsync(detail)).StatusCode);
+        Assert.Equal(request.MeetingUrl, (await Read<ScheduleResponse>(await _other.GetAsync(detail))).MeetingUrl);
+        Assert.Equal(request.MeetingUrl, (await Read<ScheduleResponse>(await invitedByDepartment.GetAsync(detail))).MeetingUrl);
+        var summaryPath = $"/api/admin/sharing/schedules/{schedule.Id}/rsvp-summary";
+        Assert.Equal(2, (await Read<RsvpSummary>(await _admin.GetAsync(summaryPath))).NoResponse);
+        Assert.Equal(HttpStatusCode.OK, (await _other.PutAsJsonAsync($"{detail}/rsvp", new RsvpRequest(ScheduleRsvpStatus.Going), Json)).StatusCode);
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+            (await db.RoleAssignments.SingleAsync(r => r.Id == assignmentId)).End();
+            await db.SaveChangesAsync();
+        }
+        Assert.Equal(HttpStatusCode.NotFound, (await _other.GetAsync(detail)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await invitedByDepartment.GetAsync(detail)).StatusCode);
+    }
+
+    [Fact]
     public async Task CancelledScheduleReleasesOverlap_ButCannotRestartOrEdit()
     {
         var request = Schedule([new(_ownerId, PresenterRole.Speaker)]);
@@ -337,17 +429,17 @@ public sealed partial class SharingEndpointsTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task PendingReviewLocksResources_WithdrawRestoresEditing_AndOversizeUploadLeavesNoFile()
+    public async Task ArchivedContentLocksResources_ReturnToDraftRestoresEditing_AndOversizeUploadLeavesNoFile()
     {
         var content = await Read<ContentResponse>(await _owner.PostAsJsonAsync("/api/sharing/contents", Content(), Json), HttpStatusCode.Created);
         var id = content.Content.Id;
         var path = $"/api/sharing/contents/{id}/resources/files";
         Assert.Equal(HttpStatusCode.RequestEntityTooLarge, (await Upload(path, 0, "%PDF-1.7" + new string('x', 1024), true)).StatusCode);
         Assert.True(!Directory.Exists(_root) || Directory.GetFiles(_root).Length == 0);
-        await Read<ContentResponse>(await Mutate(_owner, HttpMethod.Post, $"/api/sharing/contents/{id}/submit", 0));
+        await Read<ContentResponse>(await Mutate(_admin, HttpMethod.Post, $"/api/admin/sharing/contents/{id}/archive", 0));
         Assert.Equal(HttpStatusCode.BadRequest, (await Upload(path, 1, "%PDF-1.7 locked", true)).StatusCode);
-        var withdrawn = await Read<ContentResponse>(await Mutate(_owner, HttpMethod.Post, $"/api/sharing/contents/{id}/withdraw", 1));
-        Assert.Equal(SharingContentStatus.Draft, withdrawn.Content.Status);
+        var restored = await Read<ContentResponse>(await Mutate(_admin, HttpMethod.Post, $"/api/admin/sharing/contents/{id}/return-to-draft", 1));
+        Assert.Equal(SharingContentStatus.Draft, restored.Content.Status);
         Assert.Equal(HttpStatusCode.Created, (await Upload(path, 2, "%PDF-1.7 editable", true)).StatusCode);
     }
 
@@ -397,8 +489,8 @@ public sealed partial class SharingEndpointsTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.MethodNotAllowed, (await _owner.SendAsync(obsoletePut)).StatusCode);
         var patch = doc.GetProperty("paths").GetProperty("/api/sharing/contents/{id}").GetProperty("patch");
         Assert.Contains(patch.GetProperty("parameters").EnumerateArray(), p => p.GetProperty("name").GetString() == "If-Match");
-        for (var i = 0; i < 5; i++) await Mutate(_owner, HttpMethod.Post, $"/api/sharing/contents/{content.Content.Id}/submit", 999);
-        var limited = await Mutate(_owner, HttpMethod.Post, $"/api/sharing/contents/{content.Content.Id}/submit", 999);
+        for (var i = 0; i < 5; i++) await Mutate(_owner, HttpMethod.Post, $"/api/sharing/contents/{content.Content.Id}/publish", 999);
+        var limited = await Mutate(_owner, HttpMethod.Post, $"/api/sharing/contents/{content.Content.Id}/publish", 999);
         Assert.Equal(HttpStatusCode.TooManyRequests, limited.StatusCode);
         Assert.NotNull(limited.Headers.RetryAfter);
     }

@@ -4,7 +4,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "group/button relative inline-flex shrink-0 items-center justify-center font-sans font-medium whitespace-nowrap rounded-full transition-all duration-200 outline-none select-none cursor-pointer disabled:pointer-events-none disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:shrink-0 active:scale-[0.98]",
+  "group/button relative inline-flex shrink-0 items-center justify-center font-sans font-medium whitespace-nowrap rounded-full motion-safe:transition-[box-shadow,transform] motion-safe:duration-200 outline-none select-none cursor-pointer disabled:pointer-events-none disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:shrink-0 motion-safe:active:scale-[0.98]",
   {
     variants: {
       variant: {
@@ -30,7 +30,7 @@ const buttonVariants = cva(
 
         // 5. Elevated Soft Drop Shadow Glass (Image 3)
         elevated:
-          "border border-zinc-100/80 bg-white text-zinc-900 shadow-[0_8px_24px_-4px_rgba(0,0,0,0.12),0_2px_6px_-1px_rgba(0,0,0,0.06)] hover:shadow-[0_12px_30px_-4px_rgba(0,0,0,0.16)] hover:-translate-y-0.5 active:translate-y-0 active:shadow-[0_4px_12px_-2px_rgba(0,0,0,0.1)] focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-zinc-950 dark:border-zinc-800/80 dark:bg-zinc-900 dark:text-zinc-100 dark:shadow-[0_8px_24px_-4px_rgba(0,0,0,0.5),0_2px_6px_-1px_rgba(0,0,0,0.3)] dark:hover:shadow-[0_12px_30px_-4px_rgba(0,0,0,0.65)] dark:focus-visible:ring-zinc-100 disabled:shadow-none disabled:border-transparent disabled:bg-zinc-100/60 disabled:text-zinc-300 dark:disabled:bg-zinc-900/60 dark:disabled:text-zinc-700",
+          "border border-zinc-100/80 bg-white text-zinc-900 shadow-[0_8px_24px_-4px_rgba(0,0,0,0.12),0_2px_6px_-1px_rgba(0,0,0,0.06)] hover:shadow-[0_12px_30px_-4px_rgba(0,0,0,0.16)] motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 active:shadow-[0_4px_12px_-2px_rgba(0,0,0,0.1)] focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-zinc-950 dark:border-zinc-800/80 dark:bg-zinc-900 dark:text-zinc-100 dark:shadow-[0_8px_24px_-4px_rgba(0,0,0,0.5),0_2px_6px_-1px_rgba(0,0,0,0.3)] dark:hover:shadow-[0_12px_30px_-4px_rgba(0,0,0,0.65)] dark:focus-visible:ring-zinc-100 disabled:shadow-none disabled:border-transparent disabled:bg-zinc-100/60 disabled:text-zinc-300 dark:disabled:bg-zinc-900/60 dark:disabled:text-zinc-700",
 
         // 6. Ghost (Transparent)
         ghost:
@@ -96,12 +96,14 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         data-slot="button"
         disabled={disabled || loading}
+        aria-busy={loading || undefined}
         className={cn(buttonVariants({ variant, size, className }))}
         {...props}
       >
         {loading && (
           <svg
-            className="mr-2 -ml-1 size-4 animate-spin text-current"
+            aria-hidden="true"
+            className="mr-2 -ml-1 size-4 text-current motion-safe:animate-spin"
             xmlns="http://www.w3.org/2000/svg"
             fill="none"
             viewBox="0 0 24 24"

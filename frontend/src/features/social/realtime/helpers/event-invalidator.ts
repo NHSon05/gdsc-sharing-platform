@@ -3,6 +3,7 @@ import type { QueryClient } from "@tanstack/react-query";
 import { sharingKeys } from "@/features/sharing";
 import { socialKeys } from "../../queries/social.keys";
 import { EventDeduper, readEvent, realtimeEvents } from "../events";
+import type { GroupEntry } from "./group-synchronizer";
 
 /**
  * Safely resolves the query key for a given pending invalidation tag.
@@ -16,6 +17,9 @@ export function getQueryKeyForPendingKey(
   }
   if (key === "contents") {
     return sharingKeys.contents.all();
+  }
+  if (key === "saved") {
+    return socialKeys.saved();
   }
   if (key.startsWith("comments:")) {
     return socialKeys.comments(key.slice("comments:".length));
@@ -64,9 +68,30 @@ export function attachRealtimeEventHandlers({
   dedupe: EventDeduper;
   cache: QueryClient;
   isActive: () => boolean;
-}): () => void {
+}) {
   const pending = new Set<string>();
   let flushTimer: ReturnType<typeof setTimeout> | undefined;
+
+  function flushSoon() {
+    if (flushTimer) return;
+    flushTimer = setTimeout(() => {
+      flushTimer = undefined;
+      if (!isActive()) return;
+      invalidatePendingKeys(pending, cache);
+      pending.clear();
+    }, 150);
+  }
+
+  function refreshGroup({ kind, id }: Pick<GroupEntry, "kind" | "id">) {
+    if (kind === "Schedule") {
+      pending.add(`schedule:${id}`);
+    } else {
+      pending.add("contents");
+      pending.add("saved");
+      pending.add(`comments:${id}`);
+    }
+    flushSoon();
+  }
 
   const handlers = realtimeEvents.map((name) => {
     const handler = (value: unknown) => {
@@ -76,23 +101,11 @@ export function attachRealtimeEventHandlers({
 
       if (event.eventName === "notification.created") {
         pending.add("notifications");
+        flushSoon();
       } else if (event.eventName === "schedule.rsvp.updated") {
-        pending.add(`schedule:${event.data.scheduleId}`);
-      } else if (
-        event.eventName.startsWith("comment.") ||
-        event.eventName === "content.interaction.updated"
-      ) {
-        pending.add("contents");
-        pending.add(`comments:${event.data.contentId}`);
-      }
-
-      if (!flushTimer) {
-        flushTimer = setTimeout(() => {
-          flushTimer = undefined;
-          if (!isActive()) return;
-          invalidatePendingKeys(pending, cache);
-          pending.clear();
-        }, 150);
+        refreshGroup({ kind: "Schedule", id: event.data.scheduleId });
+      } else {
+        refreshGroup({ kind: "Content", id: event.data.contentId });
       }
     };
 
@@ -100,10 +113,13 @@ export function attachRealtimeEventHandlers({
     return { name, handler };
   });
 
-  return () => {
-    clearTimeout(flushTimer);
-    for (const { name, handler } of handlers) {
-      connection.off(name, handler);
-    }
+  return {
+    refreshGroup,
+    cleanup() {
+      clearTimeout(flushTimer);
+      for (const { name, handler } of handlers) {
+        connection.off(name, handler);
+      }
+    },
   };
 }

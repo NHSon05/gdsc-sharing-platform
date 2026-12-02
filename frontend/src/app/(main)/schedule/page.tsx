@@ -1,7 +1,10 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useSessionStore } from "@/core/session/session.store";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { sharingTypes } from "@/features/sharing";
 import {
   ScheduleListView,
   ScheduleCalendarView,
@@ -19,15 +22,13 @@ import type {
 import { Calendar as CalendarIcon, List as ListIcon } from "lucide-react";
 
 const ALL_DELIVERY_MODES: DeliveryMode[] = ["Offline", "Online", "Hybrid"];
-const ALL_SHARING_TYPES: SharingType[] = [
-  "TechTalk",
-  "Workshop",
-  "PanelDiscussion",
-  "InternalSharing",
-];
+const ALL_SHARING_TYPES = [...sharingTypes];
 
 export default function SchedulePage() {
+  const router = useRouter();
   const searchParams = useSearchParams();
+  const user = useSessionStore((state) => state.user);
+  const isAdmin = user?.roles.includes("Admin") ?? false;
   const initialId = searchParams.get("id");
 
   const [viewMode, setViewMode] = useState<"calendar" | "list">("calendar");
@@ -75,8 +76,11 @@ export default function SchedulePage() {
     const typeCounts: Record<SharingType, number> = {
       TechTalk: 0,
       Workshop: 0,
-      PanelDiscussion: 0,
-      InternalSharing: 0,
+      StudyGroup: 0,
+      InternalTraining: 0,
+      Other: 0,
+      Sharing: 0,
+      Event: 0,
     };
 
     allSchedules.forEach((s) => {
@@ -129,40 +133,45 @@ export default function SchedulePage() {
     setIsFormOpen(true);
   };
 
+  const closeDetails = () => {
+    setSelectedSchedule(null);
+    if (initialId) {
+      const params = new URLSearchParams(searchParams.toString());
+      params.delete("id");
+      router.replace(params.size > 0 ? `/schedule?${params}` : "/schedule", {
+        scroll: false,
+      });
+    }
+  };
+
   const handleEdit = (schedule: ScheduleResponse) => {
+    closeDetails();
     setEditingSchedule(schedule);
     setIsFormOpen(true);
   };
 
   const viewModeToggle = (
-    <div className="flex items-center gap-1 rounded-full border border-neutral-200 bg-white shadow-2xs dark:border-zinc-800 dark:bg-zinc-900">
-      <button
-        type="button"
-        onClick={() => setViewMode("calendar")}
-        className={`flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition-all ${
-          viewMode === "calendar"
-            ? "bg-brand text-white shadow-xs"
-            : "text-neutral-600 hover:text-neutral-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-        }`}
-      >
-        <CalendarIcon className="size-4" />
-      </button>
-      <button
-        type="button"
-        onClick={() => setViewMode("list")}
-        className={`flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition-all ${
-          viewMode === "list"
-            ? "bg-brand text-white shadow-xs"
-            : "text-neutral-600 hover:text-neutral-900 dark:text-zinc-400 dark:hover:text-zinc-100"
-        }`}
-      >
-        <ListIcon className="size-4" />
-      </button>
-    </div>
+    <SegmentedControl
+      label="Schedule view"
+      value={viewMode}
+      onValueChange={setViewMode}
+      options={[
+        {
+          value: "calendar",
+          label: "Calendar view",
+          icon: <CalendarIcon className="size-4" />,
+        },
+        {
+          value: "list",
+          label: "List view",
+          icon: <ListIcon className="size-4" />,
+        },
+      ]}
+    />
   );
 
   return (
-    <div className="mx-auto">
+    <div className="@container/schedule">
       {/* Main View Area */}
       {viewMode === "calendar" ? (
         <ScheduleCalendarView
@@ -205,9 +214,12 @@ export default function SchedulePage() {
       <ScheduleDetailDialog
         schedule={activeSchedule}
         isOpen={Boolean(activeSchedule)}
-        onClose={() => setSelectedSchedule(null)}
+        onClose={closeDetails}
         onEdit={handleEdit}
-        canManage={true}
+        canManage={
+          isAdmin ||
+          (Boolean(user) && activeSchedule?.createdByUserId === user?.id)
+        }
       />
 
       {/* Form Dialog for Create / Edit */}
@@ -219,6 +231,7 @@ export default function SchedulePage() {
             setEditingSchedule(null);
           }}
           initialData={editingSchedule}
+          isAdmin={isAdmin}
           onSuccess={() => {
             refetch();
           }}

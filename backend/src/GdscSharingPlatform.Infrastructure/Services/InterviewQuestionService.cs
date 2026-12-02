@@ -35,7 +35,11 @@ public sealed class InterviewQuestionService(ApplicationDbContext db, ICurrentUs
             rows = rows.Where(q => EF.Functions.JsonContains(q.Data, filter));
         }
         var total = await rows.CountAsync(ct);
-        var items = await rows.OrderBy(q => q.Id).Skip((query.Page - 1) * query.PageSize).Take(query.PageSize)
+        var orderedRows = admin
+            ? rows.OrderBy(q => q.Id)
+            : rows.OrderBy(q => q.Level == "basic" ? 0 : q.Level == "intermediate" ? 1 : q.Level == "advanced" ? 2 : 3)
+                .ThenBy(q => q.Id);
+        var items = await orderedRows.Skip((query.Page - 1) * query.PageSize).Take(query.PageSize)
             .Select(q => new InterviewQuestionSummary(q.Id, q.Question, q.Slug, q.Level, q.Status, q.NeedsReview)).ToListAsync(ct);
         return new(items, total, query.Page, query.PageSize);
     }

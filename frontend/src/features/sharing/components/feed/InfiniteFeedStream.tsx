@@ -3,20 +3,16 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useInfiniteContentsQuery } from "../../hooks/use-contents-query";
 import { useTagsQuery } from "../../hooks/use-tags-query";
+import { useSchedulesQuery } from "../../hooks/use-schedules-query";
+import { ScheduleCard } from "../schedule/ScheduleCard";
+import { useRouter } from "next/navigation";
 import { FeedPostCard } from "./FeedPostCard";
-import { TextField } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Card } from "@/components/ui/card";
 import { useTranslation } from "@/core/i18n/i18n.context";
-import {
-  Search,
-  Sparkles,
-  Loader2,
-  CheckCircle,
-  BookOpen,
-  Filter,
-  RefreshCw,
-} from "lucide-react";
+import { CheckCircle, BookOpen, RefreshCw } from "lucide-react";
+import { LoadingState } from "@/components/ui/loading-state";
 
 interface InfiniteFeedStreamProps {
   className?: string;
@@ -25,19 +21,9 @@ interface InfiniteFeedStreamProps {
 export function InfiniteFeedStream({ className }: InfiniteFeedStreamProps) {
   const { t } = useTranslation();
 
-  const [searchInput, setSearchInput] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selectedTagId, setSelectedTagId] = useState<string | undefined>(
     undefined
   );
-
-  // Debounce search input
-  useEffect(() => {
-    const handler = setTimeout(() => {
-      setDebouncedSearch(searchInput.trim());
-    }, 400);
-    return () => clearTimeout(handler);
-  }, [searchInput]);
 
   // Tags for pill filters
   const { data: tags = [] } = useTagsQuery();
@@ -54,7 +40,6 @@ export function InfiniteFeedStream({ className }: InfiniteFeedStreamProps) {
     refetch,
   } = useInfiniteContentsQuery(
     {
-      search: debouncedSearch || undefined,
       tagId: selectedTagId,
       sort: "newest",
     },
@@ -62,7 +47,24 @@ export function InfiniteFeedStream({ className }: InfiniteFeedStreamProps) {
   );
 
   const allPosts = data?.pages.flatMap((page) => page.items) ?? [];
-  const totalCount = data?.pages[0]?.totalCount ?? 0;
+
+  // Sharing/Event posts live in schedules; show upcoming ones at the top of the feed.
+  // Rounded to the hour so the query key stays stable between renders.
+  const router = useRouter();
+  const [from] = useState(() => {
+    const now = new Date();
+    now.setMinutes(0, 0, 0);
+    return now.toISOString();
+  });
+  const { data: scheduleData } = useSchedulesQuery(
+    { from, pageSize: 20 },
+    { refetchInterval: 60_000 }
+  );
+  const sessions = selectedTagId
+    ? []
+    : (scheduleData?.items ?? []).filter(
+        ({ status }) => status === "Scheduled" || status === "Ongoing"
+      );
 
   // Infinite scroll trigger via IntersectionObserver
   const sentinelRef = useRef<HTMLDivElement | null>(null);
@@ -86,19 +88,21 @@ export function InfiniteFeedStream({ className }: InfiniteFeedStreamProps) {
 
   return (
     <div className={`space-y-6 ${className ?? ""}`}>
-      {/* Feed Controls: Search & Tag Pills */}
+      {/* Feed controls */}
       <div className="space-y-3">
-        {/* Search Bar */}
-        <div className="relative">
-          <TextField
-            placeholder={t("sharing.searchPlaceholder")}
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            startIcon={<Search className="size-4 text-neutral-400" />}
-            clearable
-            onClear={() => setSearchInput("")}
-            className="focus:border-brand w-full rounded-xl border-neutral-200 bg-white shadow-2xs dark:border-zinc-800 dark:bg-zinc-900"
-          />
+        <div className="flex items-center justify-between gap-3 px-1">
+          <h1 className="text-foreground text-sm font-bold">
+            {t("sharing.feedTitle")}
+          </h1>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => refetch()}
+            className="text-muted-foreground h-7 text-xs"
+          >
+            <RefreshCw aria-hidden="true" className="mr-1 size-3" />
+            {t("sharing.refresh")}
+          </Button>
         </div>
 
         {/* Tag Pills Filter */}
@@ -143,32 +147,6 @@ export function InfiniteFeedStream({ className }: InfiniteFeedStreamProps) {
             ))}
           </div>
         )}
-
-        {/* Filter Summary */}
-        <div className="flex items-center justify-between px-1 text-xs text-neutral-500 dark:text-zinc-400">
-          <div className="flex items-center gap-1.5">
-            <Filter className="text-brand size-3.5" />
-            <span>
-              {totalCount > 0 ? (
-                <span>
-                  {totalCount} {t("sharing.exploreTitle").toLowerCase()}
-                </span>
-              ) : (
-                <span>{t("sharing.feedTitle")}</span>
-              )}
-            </span>
-          </div>
-
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => refetch()}
-            className="hover:text-brand h-7 text-[11px] text-neutral-500"
-          >
-            <RefreshCw className="mr-1 size-3" />
-            <span>{t("sharing.refresh")}</span>
-          </Button>
-        </div>
       </div>
 
       {/* Feed Stream Content */}
@@ -220,22 +198,26 @@ export function InfiniteFeedStream({ className }: InfiniteFeedStreamProps) {
         )}
 
         {/* Empty State */}
-        {!isLoading && !isError && allPosts.length === 0 && (
-          <Card
-            variant="default"
-            className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-neutral-300 bg-neutral-50/50 p-12 text-center dark:border-zinc-800 dark:bg-zinc-900/50"
-          >
-            <div className="bg-brand/10 text-brand flex size-14 items-center justify-center rounded-2xl">
-              <BookOpen className="size-7" />
-            </div>
-            <h4 className="mt-4 text-base font-bold text-neutral-900 dark:text-zinc-100">
-              {t("sharing.emptyContents")}
-            </h4>
-            <p className="mt-1 max-w-sm text-xs leading-relaxed text-neutral-500 dark:text-zinc-400">
-              {t("sharing.emptyContentsDesc")}
-            </p>
-          </Card>
-        )}
+        {!isLoading &&
+          !isError &&
+          allPosts.length === 0 &&
+          sessions.length === 0 && (
+            <EmptyState
+              className="border-border bg-card rounded-2xl border border-dashed p-10"
+              title={t("sharing.emptyContents")}
+              description={t("sharing.emptyContentsDesc")}
+              icon={<BookOpen className="size-6" />}
+            />
+          )}
+
+        {sessions.map((schedule) => (
+          <ScheduleCard
+            key={schedule.id}
+            schedule={schedule}
+            layout="horizontal"
+            onClick={() => router.push(`/schedule?id=${schedule.id}`)}
+          />
+        ))}
 
         {/* List of Feed Post Cards */}
         {allPosts.map((post) => (
@@ -247,12 +229,11 @@ export function InfiniteFeedStream({ className }: InfiniteFeedStreamProps) {
 
         {/* Fetching Next Page Loader */}
         {isFetchingNextPage && (
-          <div className="flex items-center justify-center gap-2.5 py-6">
-            <Loader2 className="text-brand size-5 animate-spin" />
-            <span className="text-xs font-semibold text-neutral-600 dark:text-zinc-400">
-              {t("sharing.loadingMore")}
-            </span>
-          </div>
+          <LoadingState
+            className="min-h-0 gap-2.5 py-6 text-xs font-semibold text-neutral-600 dark:text-zinc-400"
+            iconClassName="size-5"
+            label={t("sharing.loadingMore")}
+          />
         )}
 
         {/* All Caught Up Indicator */}
@@ -264,10 +245,6 @@ export function InfiniteFeedStream({ className }: InfiniteFeedStreamProps) {
             <p className="text-xs font-semibold text-neutral-600 dark:text-zinc-400">
               {t("sharing.allCaughtUp")}
             </p>
-            <span className="text-[11px] text-neutral-400 dark:text-zinc-500">
-              <Sparkles className="text-brand mr-1 inline-block size-3" />
-              GDSC Sharing Platform
-            </span>
           </div>
         )}
       </div>

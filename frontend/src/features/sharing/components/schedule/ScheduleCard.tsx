@@ -158,14 +158,14 @@ export function ScheduleCard({
   return (
     <div
       onClick={() => onClick?.(schedule)}
-      className={`group flex cursor-pointer flex-col rounded-2xl border bg-white p-5 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md md:flex-row md:items-stretch dark:bg-zinc-900/80 ${
+      className={`group flex cursor-pointer flex-col rounded-2xl border bg-white p-5 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md @min-[42rem]/session-list:flex-row @min-[42rem]/session-list:items-stretch dark:bg-zinc-900/80 ${
         realtimeState?.isLive
           ? "border-rose-400 ring-2 shadow-rose-500/5 ring-rose-500/20 dark:border-rose-700 dark:ring-rose-500/30"
           : "hover:border-brand/40 dark:hover:border-brand/40 border-neutral-200/80 dark:border-zinc-800/80"
       } ${className ?? ""}`}
     >
       {/* Left Column: Time & Delivery Mode */}
-      <div className="flex shrink-0 flex-col justify-between space-y-3 border-b border-neutral-100 pb-3 md:w-56 md:border-r md:border-b-0 md:pr-6 md:pb-0 dark:border-zinc-800/80">
+      <div className="flex shrink-0 flex-col justify-between space-y-3 border-b border-neutral-100 pb-3 @min-[42rem]/session-list:w-56 @min-[42rem]/session-list:border-r @min-[42rem]/session-list:border-b-0 @min-[42rem]/session-list:pr-6 @min-[42rem]/session-list:pb-0 dark:border-zinc-800/80">
         <div>
           <div className="flex items-baseline gap-1.5 text-base font-bold tracking-tight text-neutral-900 sm:text-lg dark:text-white">
             <span>{format(startDate, "HH:mm")}</span>
@@ -185,7 +185,7 @@ export function ScheduleCard({
       </div>
 
       {/* Middle Column: Title, Description, Tags, Presenter */}
-      <div className="flex min-w-0 flex-1 flex-col justify-between space-y-3 py-3 md:px-6 md:py-0">
+      <div className="flex min-w-0 flex-1 flex-col justify-between space-y-3 py-3 @min-[42rem]/session-list:px-6 @min-[42rem]/session-list:py-0">
         <div>
           {/* Top Badges Row */}
           <div className="flex flex-wrap items-center gap-2">
@@ -271,7 +271,7 @@ export function ScheduleCard({
       </div>
 
       {/* Right Column: Action Affordance */}
-      <div className="flex shrink-0 items-center justify-between border-t border-neutral-100 pt-3 md:w-32 md:flex-col md:items-end md:justify-center md:border-t-0 md:pt-0 md:pl-4 dark:border-zinc-800/80">
+      <div className="flex shrink-0 items-center justify-between border-t border-neutral-100 pt-3 @min-[42rem]/session-list:w-32 @min-[42rem]/session-list:flex-col @min-[42rem]/session-list:items-end @min-[42rem]/session-list:justify-center @min-[42rem]/session-list:border-t-0 @min-[42rem]/session-list:pt-0 @min-[42rem]/session-list:pl-4 dark:border-zinc-800/80">
         <div className="group-hover:bg-brand group-hover:border-brand flex items-center gap-1.5 rounded-xl border border-neutral-200/80 bg-neutral-50/80 px-3 py-1.5 text-xs font-semibold text-neutral-700 transition-all duration-150 group-hover:text-white dark:border-zinc-800 dark:bg-zinc-800/80 dark:text-zinc-300">
           <span>{t("common.viewDetail") || "Xem chi tiết"}</span>
           <ArrowRight className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />

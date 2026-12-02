@@ -89,7 +89,7 @@ export function StatusBadge({ status, className }: StatusBadgeProps) {
           <span>{t("sharing.statusScheduled")}</span>
         </Badge>
       );
-    case "InProgress":
+    case "Ongoing":
       return (
         <Badge
           variant="outline"

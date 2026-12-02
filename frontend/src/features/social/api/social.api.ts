@@ -2,6 +2,9 @@ import { httpClient } from "@/core/http/http-client";
 import type { SharingPage } from "@/features/sharing";
 import type {
   CommentResponse,
+  ContentReportReason,
+  ContentReportResponse,
+  ContentReportStatus,
   CursorPage,
   InteractionResponse,
   NotificationResponse,
@@ -19,6 +22,34 @@ const content = (id: string) =>
 const rsvp = (id: string) =>
   `/api/sharing/schedules/${encodeURIComponent(id)}/rsvp`;
 export const socialApi = {
+  report: async (id: string, reason: ContentReportReason, details?: string) =>
+    (
+      await httpClient.post<ContentReportResponse>(content(id) + "/reports", {
+        reason,
+        details: details?.trim() || null,
+      })
+    ).data,
+  adminReports: async (
+    status: ContentReportStatus,
+    page: number,
+    signal?: AbortSignal
+  ) =>
+    (
+      await httpClient.get<SharingPage<ContentReportResponse>>(
+        "/api/admin/sharing/reports",
+        { params: { status, page, pageSize: 20 }, signal }
+      )
+    ).data,
+  handleReport: async (
+    id: string,
+    status: Exclude<ContentReportStatus, "Open">
+  ) =>
+    (
+      await httpClient.post<ContentReportResponse>(
+        `/api/admin/sharing/reports/${encodeURIComponent(id)}/handle`,
+        { status }
+      )
+    ).data,
   like: async (id: string, liked: boolean) =>
     (
       await httpClient.request<InteractionResponse>({

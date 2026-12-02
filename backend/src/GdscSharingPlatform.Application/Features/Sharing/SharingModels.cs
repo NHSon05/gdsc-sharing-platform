@@ -5,7 +5,6 @@ namespace GdscSharingPlatform.Application.Features.Sharing;
 
 public sealed record ContentRequest(string Title, string Slug, string Summary, string BodyMarkdown,
     IReadOnlyList<Guid> TagIds, IReadOnlyList<Guid> ContributorUserIds, string? CoverImageUrl = null);
-public sealed record ReviewRequest(string ReviewNote);
 public sealed record CancelScheduleRequest(string Reason);
 public sealed record TagRequest(string Name, string Slug, string? Color = null);
 public sealed record TagStatusRequest(bool? IsActive);
@@ -14,12 +13,15 @@ public sealed record ReorderResourcesRequest(IReadOnlyList<Guid> Ids);
 public sealed record PresenterRequest(Guid UserId, PresenterRole Role, int SortOrder = 0);
 public sealed record PresentersRequest(IReadOnlyList<PresenterRequest> Presenters);
 public sealed record ScheduleContentsRequest(IReadOnlyList<Guid> ContentIds);
-public sealed record AudienceRequest(AudienceScope AudienceScope, IReadOnlyList<Guid> GenerationIds, IReadOnlyList<Guid> DepartmentIds);
+public sealed record AudienceRequest(AudienceScope AudienceScope, IReadOnlyList<Guid> GenerationIds,
+    IReadOnlyList<Guid> DepartmentIds, IReadOnlyList<Guid>? ClubRoleIds = null);
+public sealed record ScheduleDetailsRequest(string? CoverImageUrl, string? ResourceUrl, string? RegistrationUrl);
 public sealed record ScheduleRequest(string Title, SharingType SharingType, DeliveryMode DeliveryMode,
     DateTime StartsAtLocal, DateTime EndsAtLocal, string TimeZoneId, AudienceScope AudienceScope,
     IReadOnlyList<PresenterRequest> Presenters, IReadOnlyList<Guid> ContentIds,
     IReadOnlyList<Guid> GenerationIds, IReadOnlyList<Guid> DepartmentIds,
-    string? Description = null, string? Location = null, string? MeetingUrl = null);
+    string? Description = null, string? Location = null, string? MeetingUrl = null,
+    IReadOnlyList<Guid>? ClubRoleIds = null, ScheduleDetailsRequest? Details = null);
 
 public sealed class ContentQuery
 {
@@ -71,7 +73,9 @@ public sealed record ScheduleResponse(Guid Id, string Title, string? Description
     DeliveryMode DeliveryMode, DateTimeOffset StartsAtUtc, DateTimeOffset EndsAtUtc, string TimeZoneId,
     string? Location, string? MeetingUrl, SharingScheduleStatus Status, AudienceScope AudienceScope,
     string? CancellationReason, Guid CreatedByUserId, long Version, IReadOnlyList<PresenterResponse> Presenters,
-    IReadOnlyList<ContentReference> Contents, IReadOnlyList<Guid> GenerationIds, IReadOnlyList<Guid> DepartmentIds);
+    IReadOnlyList<ContentReference> Contents, IReadOnlyList<Guid> GenerationIds, IReadOnlyList<Guid> DepartmentIds,
+    IReadOnlyList<Guid>? ClubRoleIds = null, string? CoverImageUrl = null, string? ResourceUrl = null,
+    string? RegistrationUrl = null);
 
 public sealed record InteractionResponse(Guid ContentId, bool IsLikedByCurrentUser, int LikeCount);
 public sealed record SavedContentResponse(Guid ContentId, bool IsSavedByCurrentUser);
@@ -117,7 +121,7 @@ public static class SocialEventNames
     public const string ScheduleRsvpUpdated = "schedule.rsvp.updated";
 }
 
-public enum ContentAction { Submit, Withdraw, Approve, Reject, ReturnToDraft, Archive }
+public enum ContentAction { Publish, ReturnToDraft, Archive }
 public enum ScheduleAction { Publish, Start, Complete, Cancel }
 
 public interface ISharingContentService
@@ -127,7 +131,7 @@ public interface ISharingContentService
     Task<ContentResponse> GetBySlugAsync(string slug, CancellationToken ct);
     Task<ContentResponse> CreateAsync(ContentRequest request, CancellationToken ct);
     Task<ContentResponse> UpdateAsync(Guid id, ContentRequest request, long version, CancellationToken ct);
-    Task<ContentResponse> TransitionAsync(Guid id, ContentAction action, long version, string? note, CancellationToken ct);
+    Task<ContentResponse> TransitionAsync(Guid id, ContentAction action, long version, CancellationToken ct);
 }
 public interface ISharingTagService
 {
@@ -149,7 +153,7 @@ public interface ISharingScheduleService
 {
     Task<SharingPage<ScheduleResponse>> ListAsync(ScheduleQuery query, bool mine, bool admin, CancellationToken ct);
     Task<ScheduleResponse> GetAsync(Guid id, bool admin, CancellationToken ct);
-    Task<ScheduleResponse> CreateAsync(ScheduleRequest request, CancellationToken ct);
+    Task<ScheduleResponse> CreateAsync(ScheduleRequest request, CancellationToken ct, bool publish = false);
     Task<ScheduleResponse> UpdateAsync(Guid id, ScheduleRequest request, long version, CancellationToken ct);
     Task<ScheduleResponse> SetPresentersAsync(Guid id, PresentersRequest request, long version, CancellationToken ct);
     Task<ScheduleResponse> SetContentsAsync(Guid id, ScheduleContentsRequest request, long version, CancellationToken ct);
@@ -196,3 +200,23 @@ public interface INotificationService
 }
 
 public sealed record CursorPage<T>(IReadOnlyList<T> Items, string? NextCursor);
+
+public sealed record CreateContentReportRequest(ContentReportReason Reason, string? Details);
+public sealed record HandleContentReportRequest(ContentReportStatus Status);
+public sealed class ContentReportQuery
+{
+    public ContentReportStatus? Status { get; set; }
+    public int Page { get; set; } = 1;
+    public int PageSize { get; set; } = 20;
+}
+public sealed record ContentReportResponse(Guid Id, Guid ContentId, string ContentTitle, string ContentSlug,
+    SharingContentStatus ContentStatus, Guid ReporterUserId, string ReporterName, ContentReportReason Reason,
+    string? Details, ContentReportStatus Status, DateTimeOffset CreatedAtUtc, DateTimeOffset? HandledAtUtc,
+    Guid? HandledByUserId);
+
+public interface IContentReportService
+{
+    Task<ContentReportResponse> CreateAsync(Guid contentId, CreateContentReportRequest request, CancellationToken ct);
+    Task<SharingPage<ContentReportResponse>> ListAsync(ContentReportQuery query, CancellationToken ct);
+    Task<ContentReportResponse> HandleAsync(Guid reportId, HandleContentReportRequest request, CancellationToken ct);
+}

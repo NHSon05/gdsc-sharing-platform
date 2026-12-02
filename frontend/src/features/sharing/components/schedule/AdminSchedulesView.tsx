@@ -26,7 +26,6 @@ import {
 import {
   Clock,
   Plus,
-  Loader2,
   CheckCircle2,
   PlayCircle,
   XCircle,
@@ -36,6 +35,7 @@ import {
   Send,
   Calendar,
 } from "lucide-react";
+import { LoadingState } from "@/components/ui/loading-state";
 
 export interface AdminSchedulesViewProps {
   showHeader?: boolean;
@@ -181,7 +181,8 @@ export function AdminSchedulesView({
               Manage Sharing Schedules
             </h1>
             <p className="mt-1 text-xs text-neutral-500 dark:text-zinc-400">
-              Publish, update status, and manage attendance for club sharing events.
+              Publish, update status, and manage attendance for club sharing
+              events.
             </p>
           </div>
 
@@ -225,9 +226,7 @@ export function AdminSchedulesView({
 
       {/* List */}
       {isLoading ? (
-        <div className="flex min-h-60 items-center justify-center">
-          <Loader2 className="size-8 animate-spin text-neutral-400" />
-        </div>
+        <LoadingState />
       ) : schedules.length === 0 ? (
         <div className="flex min-h-72 flex-col items-center justify-center rounded-2xl border border-dashed border-neutral-200 bg-neutral-50/50 p-8 text-center dark:border-zinc-800 dark:bg-zinc-900/30">
           <p className="text-sm font-semibold text-neutral-600 dark:text-zinc-400">
@@ -288,7 +287,7 @@ export function AdminSchedulesView({
                 )}
 
                 {/* InProgress: Complete */}
-                {item.status === "InProgress" && (
+                {item.status === "Ongoing" && (
                   <Button
                     size="sm"
                     onClick={() => handleComplete(item)}
@@ -379,13 +378,11 @@ export function AdminSchedulesView({
               Back
             </Button>
             <Button
+              loading={cancelMutation.isPending}
               variant="destructive"
               disabled={!cancelDialog.reason.trim() || cancelMutation.isPending}
               onClick={handleConfirmCancel}
             >
-              {cancelMutation.isPending && (
-                <Loader2 className="mr-1.5 size-3.5 animate-spin" />
-              )}
               Confirm Cancel
             </Button>
           </DialogFooter>

@@ -46,43 +46,16 @@ public sealed class SharingContent : BaseEntity
         Touch(actorUserId);
     }
 
-    public void Submit(Guid actorUserId)
+    // Members publish directly; there is no review step. Rejected is a legacy status that may still be republished.
+    public void Publish(Guid actorUserId)
     {
         RequireStatus(SharingContentStatus.Draft, SharingContentStatus.Rejected);
-        Status = SharingContentStatus.PendingReview;
-        ReviewNote = null;
-        SubmittedAtUtc = DateTimeOffset.UtcNow;
-        Touch(actorUserId);
-    }
-
-    public void Withdraw(Guid actorUserId)
-    {
-        RequireStatus(SharingContentStatus.PendingReview);
-        Status = SharingContentStatus.Draft;
-        Touch(actorUserId);
-    }
-
-    public void Approve(Guid reviewerUserId)
-    {
-        RequireStatus(SharingContentStatus.PendingReview);
         if (!Authors.Any(x => x.AuthorRole == SharingAuthorRole.Owner) || string.IsNullOrWhiteSpace(BodyMarkdown))
-            throw new InvalidOperationException("Content must have an owner and body before approval.");
+            throw new InvalidOperationException("Content must have an owner and body before publishing.");
         Status = SharingContentStatus.Published;
         ReviewNote = null;
-        ReviewedByUserId = RequiredId(reviewerUserId, nameof(reviewerUserId));
-        ReviewedAtUtc = DateTimeOffset.UtcNow;
-        PublishedAtUtc = DateTimeOffset.UtcNow;
-        Touch(reviewerUserId);
-    }
-
-    public void Reject(Guid reviewerUserId, string reviewNote)
-    {
-        RequireStatus(SharingContentStatus.PendingReview);
-        ReviewNote = Required(reviewNote, 4000, nameof(reviewNote));
-        Status = SharingContentStatus.Rejected;
-        ReviewedByUserId = RequiredId(reviewerUserId, nameof(reviewerUserId));
-        ReviewedAtUtc = DateTimeOffset.UtcNow;
-        Touch(reviewerUserId);
+        PublishedAtUtc ??= DateTimeOffset.UtcNow;
+        Touch(actorUserId);
     }
 
     public void Archive(Guid actorUserId)

@@ -1,11 +1,12 @@
 using GdscSharingPlatform.Application.Common.Exceptions;
 using GdscSharingPlatform.Application.Common.Interfaces;
+using GdscSharingPlatform.Application.Features.Sharing;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace GdscSharingPlatform.Infrastructure.Storage;
 
-public sealed class LocalFileStorageService : IFileStorageService
+public sealed class LocalFileStorageService : IFileStorageService, ISharingImageStorage
 {
     private const long MaxFileSize = 5 * 1024 * 1024; // 5 MB
     private readonly IWebHostEnvironment _environment;
@@ -102,6 +103,64 @@ public sealed class LocalFileStorageService : IFileStorageService
         }
 
         return Task.CompletedTask;
+    }
+
+    async Task<string> ISharingImageStorage.SaveAsync(FileUpload upload, CancellationToken ct)
+    {
+        if (upload.Length > SharingImageRules.MaxBytes)
+            throw new PayloadTooLargeException("Images must be 1 MiB or smaller.");
+        if (!AllowedContentTypes.Contains(upload.ContentType))
+            throw new UnsupportedMediaTypeException("Only JPEG, PNG, or WebP images are supported.");
+
+        var stream = upload.Content;
+        var header = new byte[12];
+        var length = await stream.ReadAtLeastAsync(header, header.Length, false, ct);
+        var expectedExtension = upload.ContentType.ToLowerInvariant() switch
+        {
+            "image/jpeg" => ".jpg",
+            "image/png" => ".png",
+            "image/webp" => ".webp",
+            _ => string.Empty
+        };
+        if (!IsValidImageSignature(header, length, out var extension) || extension != expectedExtension)
+            throw new UnsupportedMediaTypeException("The file does not match its image format.");
+
+        var root = _environment.WebRootPath ?? Path.Combine(_environment.ContentRootPath, "wwwroot");
+        var directory = Path.Combine(root, "uploads", "sharing");
+        Directory.CreateDirectory(directory);
+        var filename = $"{Guid.NewGuid():N}{extension}";
+        var path = Path.Combine(directory, filename);
+        var created = false;
+        try
+        {
+            await using var output = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None,
+                bufferSize: 16384, useAsync: true);
+            created = true;
+            await output.WriteAsync(header.AsMemory(0, length), ct);
+            var copied = length;
+            var buffer = new byte[16384];
+            while (true)
+            {
+                var read = await stream.ReadAsync(buffer, ct);
+                if (read == 0) break;
+                if (read > SharingImageRules.MaxBytes - copied)
+                    throw new PayloadTooLargeException("Images must be 1 MiB or smaller.");
+                await output.WriteAsync(buffer.AsMemory(0, read), ct);
+                copied += read;
+            }
+        }
+        catch
+        {
+            if (created)
+            {
+                try { File.Delete(path); }
+                catch (IOException) { _logger.LogWarning("Could not remove a failed sharing image upload."); }
+                catch (UnauthorizedAccessException) { _logger.LogWarning("Could not remove a failed sharing image upload."); }
+            }
+            throw;
+        }
+
+        return $"{SharingImageRules.UploadPath}/{filename}";
     }
 
     private static bool IsValidImageSignature(byte[] header, int length, out string extension)

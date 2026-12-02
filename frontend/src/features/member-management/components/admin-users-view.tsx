@@ -16,7 +16,6 @@ import {
   ChevronRight,
   UserCheck,
   UserX,
-  Loader2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -39,6 +38,7 @@ import type {
   GenerationDto,
 } from "@/features/profile/types/profile.types";
 import { useTranslation } from "@/core/i18n/i18n.context";
+import { LoadingState } from "@/components/ui/loading-state";
 
 export interface AdminUsersViewProps {
   showHeader?: boolean;
@@ -294,10 +294,11 @@ export function AdminUsersView({ showHeader = false }: AdminUsersViewProps) {
                   {isMembersLoading ? (
                     <tr>
                       <td colSpan={6} className="py-16 text-center">
-                        <Loader2 className="text-brand mx-auto size-7 animate-spin" />
-                        <span className="mt-2 block text-xs text-neutral-500">
-                          Đang tải danh sách thành viên...
-                        </span>
+                        <LoadingState
+                          className="min-h-0 flex-col text-xs text-neutral-500"
+                          iconClassName="size-7"
+                          label="Đang tải danh sách thành viên..."
+                        />
                       </td>
                     </tr>
                   ) : !membersData?.items || membersData.items.length === 0 ? (

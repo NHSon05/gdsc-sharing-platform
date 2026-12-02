@@ -1,6 +1,7 @@
 using GdscSharingPlatform.Application.Common.Exceptions;
 using GdscSharingPlatform.Application.Features.Memberships.Interfaces;
 using GdscSharingPlatform.Application.Features.Memberships.Models;
+using GdscSharingPlatform.Domain.Enums;
 using GdscSharingPlatform.Domain.Memberships;
 using GdscSharingPlatform.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -19,6 +20,22 @@ public sealed class MemberMembershipService : IMemberMembershipService
     {
         _dbContext = dbContext;
         _logger = logger;
+    }
+
+    public async Task<IReadOnlyList<CoreTeamMemberDto>> GetCoreTeamAsync(
+        CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Users.AsNoTracking()
+            .Where(user => !user.IsDeleted && user.Status == UserStatus.Active &&
+                user.ClubMemberships.Any(membership => membership.IsActive &&
+                    membership.DepartmentMemberships.Any(department => department.IsActive &&
+                        department.Department.IsActive && !department.Department.IsDeleted &&
+                        department.RoleAssignments.Any(assignment => assignment.IsActive &&
+                            assignment.ClubRole.IsActive && assignment.ClubRole.Code == SystemClubRoles.CoreTeam))))
+            .OrderBy(user => user.DisplayName ?? user.FullName)
+            .ThenBy(user => user.Id)
+            .Select(user => new CoreTeamMemberDto(user.Id, user.DisplayName ?? user.FullName, user.AvatarUrl))
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<ClubMembershipSummaryDto> AssignMemberToGenAsync(

@@ -24,5 +24,6 @@ export const config = {
     "/schedule/:path*",
     "/profile/:path*",
     "/sharing/:path*",
+    "/members/:path*",
   ],
 };

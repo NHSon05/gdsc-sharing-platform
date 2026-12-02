@@ -10,4 +10,6 @@ export const memberManagementKeys = {
     [...memberManagementKeys.all, "memberProfile", userId] as const,
   members: (query?: Record<string, unknown>) =>
     [...memberManagementKeys.all, "members", query] as const,
+  directory: (query: Record<string, unknown>) =>
+    [...memberManagementKeys.all, "directory", query] as const,
 };

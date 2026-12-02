@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Security.Claims;
 using GdscSharingPlatform.Application.Common.Interfaces;
 using GdscSharingPlatform.Application.Common.Security;
 using GdscSharingPlatform.Application.Features.Auth.Interfaces;
@@ -429,6 +430,89 @@ public class AuthEndpointsIntegrationTests : IClassFixture<WebApplicationFactory
         Assert.Single(await db.Users.ToListAsync());
         Assert.Empty(await db.UserLogins.ToListAsync());
         Assert.Empty(await db.RefreshTokens.ToListAsync());
+    }
+
+    [Fact]
+    public async Task ExternalLogin_EnrolledGmail_ShouldLinkExistingPasswordlessMemberOnce()
+    {
+        const string email = "enrolled-gen7@gmail.com";
+        var userId = await SeedPasswordlessMemberAsync(email, email);
+        var identity = new VerifiedExternalIdentity("Google", "enrolled-gen7-sub", email, true, "Google Name");
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var service = scope.ServiceProvider.GetRequiredService<IExternalLoginService>();
+            var response = await service.LoginAsync(identity, null, null, CancellationToken.None);
+            Assert.Equal(userId, response.User.Id);
+            Assert.Equal("Imported Member", response.User.DisplayName);
+        }
+
+        using (var scope = _factory.Services.CreateScope())
+        {
+            var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+            var user = Assert.IsType<ApplicationUser>(await users.FindByEmailAsync(email));
+            Assert.True(user.EmailConfirmed);
+            Assert.Null(user.PasswordHash);
+            Assert.DoesNotContain(await users.GetClaimsAsync(user), claim =>
+                claim.Type == ExternalLoginService.GoogleEnrollmentClaimType);
+            var login = Assert.Single(await users.GetLoginsAsync(user));
+            Assert.Equal(identity.Subject, login.ProviderKey);
+
+            var service = scope.ServiceProvider.GetRequiredService<IExternalLoginService>();
+            var returning = await service.LoginAsync(identity, null, null, CancellationToken.None);
+            Assert.Equal(userId, returning.User.Id);
+            var exception = await Assert.ThrowsAsync<ExternalLoginException>(() => service.LoginAsync(
+                identity with { Subject = "different-sub" }, null, null, CancellationToken.None));
+            Assert.Equal("account_link_required", exception.Code);
+        }
+    }
+
+    [Theory]
+    [InlineData("unapproved-gen7@gmail.com", null, true, "account_link_required")]
+    [InlineData("changed-gen7@gmail.com", "previous-gen7@gmail.com", true, "account_link_required")]
+    [InlineData("unverified-gen7@gmail.com", "unverified-gen7@gmail.com", false, "verified_email_required")]
+    [InlineData("outside-gen7@example.com", "outside-gen7@example.com", true, "account_link_required")]
+    public async Task ExternalLogin_WithoutMatchingVerifiedGmailEnrollment_ShouldReject(
+        string email, string? enrollmentEmail, bool emailVerified, string expectedCode)
+    {
+        await SeedPasswordlessMemberAsync(email, enrollmentEmail);
+        using var scope = _factory.Services.CreateScope();
+        var service = scope.ServiceProvider.GetRequiredService<IExternalLoginService>();
+        var exception = await Assert.ThrowsAsync<ExternalLoginException>(() => service.LoginAsync(
+            new VerifiedExternalIdentity("Google", "rejected-gen7-sub", email, emailVerified, "Google Name"),
+            null, null, CancellationToken.None));
+
+        Assert.Equal(expectedCode, exception.Code);
+        var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+        Assert.Empty(await db.UserLogins.ToListAsync());
+        Assert.Empty(await db.RefreshTokens.ToListAsync());
+    }
+
+    private async Task<Guid> SeedPasswordlessMemberAsync(string email, string? enrollmentEmail)
+    {
+        using var scope = _factory.Services.CreateScope();
+        var roles = scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole<Guid>>>();
+        if (!await roles.RoleExistsAsync(RoleNames.Member))
+            Assert.True((await roles.CreateAsync(new IdentityRole<Guid>(RoleNames.Member))).Succeeded);
+
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+        var user = new ApplicationUser
+        {
+            Id = Guid.NewGuid(),
+            Email = email,
+            UserName = email,
+            FullName = "Imported Member",
+            Status = UserStatus.Active
+        };
+        Assert.True((await users.CreateAsync(user)).Succeeded);
+        Assert.True((await users.AddToRoleAsync(user, RoleNames.Member)).Succeeded);
+        if (enrollmentEmail is not null)
+        {
+            Assert.True((await users.AddClaimAsync(user, new Claim(
+                ExternalLoginService.GoogleEnrollmentClaimType, users.NormalizeEmail(enrollmentEmail)!))).Succeeded);
+        }
+
+        return user.Id;
     }
 
     [Fact]

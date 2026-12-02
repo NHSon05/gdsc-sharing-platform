@@ -4,22 +4,21 @@ import React, { useState } from "react";
 import {
   useMineContentsQuery,
   useMineContentByIdQuery,
-  useSubmitContentMutation,
-  useWithdrawContentMutation,
+  usePublishContentMutation,
   ContentFormDialog,
   FeedPostCard,
   type ContentSummary,
   QuickShareComposer,
 } from "@/features/sharing";
 import { Button } from "@/components/ui/button";
-import { AlertCircle, Loader2 } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import {
   ProfileBlogFilters,
   type BlogFilterStatus,
 } from "./blog/profile-blog-filters";
 import { ProfileBlogEmptyState } from "./blog/profile-blog-empty-state";
-import { ProfileReviewNoteDialog } from "./blog/profile-review-note-dialog";
 import { useCurrentUserQuery } from "@/features/auth";
+import { LoadingState } from "@/components/ui/loading-state";
 
 export interface ProfileBlogSectionProps {
   className?: string;
@@ -49,22 +48,18 @@ export function ProfileBlogSection({
   const { data: currentUser } = useCurrentUserQuery();
 
   // Mutations
-  const submitMutation = useSubmitContentMutation();
-  const withdrawMutation = useWithdrawContentMutation();
+  const publishMutation = usePublishContentMutation();
 
   // Dialog States
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingContentId, setEditingContentId] = useState<string | null>(null);
-  const [reviewNoteDialog, setReviewNoteDialog] = useState<{
-    isOpen: boolean;
-    note: string;
-    title: string;
-  }>({ isOpen: false, note: "", title: "" });
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
 
   // Query editing full content when modal is opened
-  const { data: editingData, isLoading: isLoadingEditing } =
-    useMineContentByIdQuery(editingContentId || "", Boolean(editingContentId));
+  const { data: editingData } = useMineContentByIdQuery(
+    editingContentId || "",
+    Boolean(editingContentId)
+  );
 
   const items = contentsData?.items || [];
   const totalCount = contentsData?.totalCount ?? 0;
@@ -80,29 +75,16 @@ export function ProfileBlogSection({
     setIsFormOpen(true);
   };
 
-  const handleSubmitReview = async (item: ContentSummary) => {
+  const handlePublish = async (item: ContentSummary) => {
     setFeedbackError(null);
     try {
-      await submitMutation.mutateAsync({
+      await publishMutation.mutateAsync({
         id: item.id,
         version: item.version,
       });
     } catch (err: unknown) {
       const apiErr = err as { status?: number; message?: string } | undefined;
-      setFeedbackError(apiErr?.message || "Không thể gửi yêu cầu duyệt bài.");
-    }
-  };
-
-  const handleWithdraw = async (item: ContentSummary) => {
-    setFeedbackError(null);
-    try {
-      await withdrawMutation.mutateAsync({
-        id: item.id,
-        version: item.version,
-      });
-    } catch (err: unknown) {
-      const apiErr = err as { status?: number; message?: string } | undefined;
-      setFeedbackError(apiErr?.message || "Không thể thu hồi bài viết.");
+      setFeedbackError(apiErr?.message || "Không thể đăng bài viết.");
     }
   };
 
@@ -145,12 +127,10 @@ export function ProfileBlogSection({
 
       {/* Main Content Area */}
       {isLoading ? (
-        <div className="flex min-h-64 flex-col items-center justify-center rounded-3xl border border-neutral-200/80 bg-white p-8 text-center dark:border-zinc-800/80 dark:bg-[#0C0C0E]">
-          <Loader2 className="text-brand size-8 animate-spin" />
-          <p className="mt-3 text-xs font-semibold text-neutral-500 dark:text-zinc-400">
-            Đang tải danh sách bài viết...
-          </p>
-        </div>
+        <LoadingState
+          className="min-h-64 flex-col gap-3 rounded-3xl border border-neutral-200/80 bg-white p-8 text-xs font-semibold text-neutral-500 dark:border-zinc-800/80 dark:bg-[#0C0C0E] dark:text-zinc-400"
+          label="Đang tải danh sách bài viết..."
+        />
       ) : isError ? (
         <div className="flex min-h-64 flex-col items-center justify-center rounded-3xl border border-neutral-200/80 bg-white p-8 text-center dark:border-zinc-800/80 dark:bg-[#0C0C0E]">
           <AlertCircle className="size-8 text-rose-500" />
@@ -183,18 +163,8 @@ export function ProfileBlogSection({
                 key={item.id}
                 content={item}
                 onEdit={handleEdit}
-                onSubmitReview={handleSubmitReview}
-                onWithdraw={handleWithdraw}
-                onViewNote={(content) => {
-                  setEditingContentId(content.id);
-                  setReviewNoteDialog({
-                    isOpen: true,
-                    note: "Đang tải phản hồi...",
-                    title: content.title,
-                  });
-                }}
-                isSubmitting={submitMutation.isPending}
-                isWithdrawing={withdrawMutation.isPending}
+                onPublish={handlePublish}
+                isPublishing={publishMutation.isPending}
               />
             ))}
           </div>
@@ -231,21 +201,6 @@ export function ProfileBlogSection({
           )}
         </div>
       )}
-
-      {/* Review Note Dialog */}
-      <ProfileReviewNoteDialog
-        open={reviewNoteDialog.isOpen}
-        onOpenChange={(isOpen) =>
-          setReviewNoteDialog((prev) => ({ ...prev, isOpen }))
-        }
-        title={reviewNoteDialog.title}
-        note={
-          editingData?.reviewNote ||
-          (isLoadingEditing
-            ? "Đang tải phản hồi..."
-            : "Không có ghi chú chi tiết.")
-        }
-      />
 
       {/* Content Form Dialog */}
       <ContentFormDialog

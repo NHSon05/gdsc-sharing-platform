@@ -29,6 +29,7 @@ import {
   FileCheck,
   RefreshCw,
 } from "lucide-react";
+import { LoadingState } from "@/components/ui/loading-state";
 
 interface VisualRoadmapViewProps {
   slugOrId: string;
@@ -107,12 +108,10 @@ export function VisualRoadmapView({ slugOrId }: VisualRoadmapViewProps) {
 
   if (isLoading) {
     return (
-      <div className="flex h-[calc(100dvh-4rem)] w-full flex-col items-center justify-center gap-3">
-        <div className="border-brand size-8 animate-spin rounded-full border-3 border-t-transparent" />
-        <p className="text-xs font-semibold text-neutral-500 dark:text-zinc-400">
-          Loading roadmap graph...
-        </p>
-      </div>
+      <LoadingState
+        className="h-[calc(100dvh-4rem)] w-full flex-col gap-3 text-xs font-semibold text-neutral-500 dark:text-zinc-400"
+        label="Loading roadmap graph..."
+      />
     );
   }
 

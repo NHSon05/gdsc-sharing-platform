@@ -37,7 +37,9 @@ export function QuestionAnswerView({
   const hasPoints = answer.points && answer.points.length > 0;
 
   return (
-    <div className={`space-y-4 text-sm leading-relaxed text-neutral-900 dark:text-zinc-200 ${className}`}>
+    <div
+      className={`space-y-4 text-sm leading-relaxed text-neutral-900 dark:text-zinc-200 ${className}`}
+    >
       {/* Summary Bullet Points */}
       {hasSummary && (
         <div className="space-y-2 rounded-2xl bg-blue-50/60 p-4 text-neutral-900 dark:bg-blue-950/30 dark:text-blue-200">
@@ -59,7 +61,10 @@ export function QuestionAnswerView({
       {hasDetails && (
         <div className="space-y-2 pt-1">
           {answer.details.map((detail, i) => (
-            <p key={i} className="text-sm leading-relaxed text-neutral-900 dark:text-zinc-200">
+            <p
+              key={i}
+              className="text-sm leading-relaxed text-neutral-900 dark:text-zinc-200"
+            >
               {detail}
             </p>
           ))}
@@ -70,7 +75,7 @@ export function QuestionAnswerView({
       {hasPoints && (
         <div className="space-y-1.5 pt-1">
           <div className="flex items-center gap-1.5 font-bold text-neutral-900 dark:text-white">
-            <Layers className="size-4 text-brand" />
+            <Layers className="text-brand size-4" />
             <span>{t("learning.keyPoints")}</span>
           </div>
           <ul className="list-disc space-y-1 pl-4 text-sm text-neutral-900 dark:text-zinc-200">
@@ -93,7 +98,7 @@ export function QuestionAnswerView({
               <div className="flex items-center justify-between border-b border-white/10 bg-black/20 px-4 py-2">
                 <div className="flex items-center gap-2">
                   <Terminal className="size-3.5 text-neutral-400" />
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-300">
+                  <span className="text-[11px] font-bold tracking-wider text-neutral-300 uppercase">
                     {item.language || "Code"}
                   </span>
                 </div>
@@ -106,7 +111,9 @@ export function QuestionAnswerView({
                   {copiedCodeIndex === idx ? (
                     <>
                       <Check className="size-3 text-emerald-400" />
-                      <span className="text-emerald-400">{t("learning.codeCopied")}</span>
+                      <span className="text-emerald-400">
+                        {t("learning.codeCopied")}
+                      </span>
                     </>
                   ) : (
                     <>

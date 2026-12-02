@@ -53,7 +53,9 @@ export function UserAvatar({
   className,
   fallbackClassName,
 }: UserAvatarProps) {
-  const [failedImageUrl, setFailedImageUrl] = React.useState<string | null>(null);
+  const [failedImageUrl, setFailedImageUrl] = React.useState<string | null>(
+    null
+  );
 
   const trimmedName = name?.trim() || "";
   const initials = avatarInitial?.trim() || getAvatarInitials(trimmedName);
@@ -67,11 +69,11 @@ export function UserAvatar({
   return (
     <div
       className={cn(
-        "relative inline-flex shrink-0 select-none items-center justify-center rounded-full font-bold transition-transform",
+        "relative inline-flex shrink-0 items-center justify-center rounded-full font-bold transition-transform select-none",
         sizeClasses[size],
         isAdmin
           ? "ring-2 ring-blue-500/30 dark:ring-blue-400/40"
-          : "ring-2 ring-brand/20 dark:ring-brand/30",
+          : "ring-brand/20 dark:ring-brand/30 ring-2",
         className
       )}
     >

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatFileSize } from "@/lib/utils";
 import React, { useState } from "react";
 import type { ResourceResponse } from "../../types/sharing.types";
 import { downloadSharingResourceFile } from "../../api/sharing-resource.api";
@@ -19,13 +20,6 @@ import { Badge } from "@/components/ui/badge";
 interface ResourceListProps {
   resources: ResourceResponse[];
   className?: string;
-}
-
-function formatFileSize(bytes?: number | null): string {
-  if (!bytes) return "";
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 function getResourceIcon(type: string) {

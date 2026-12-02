@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import { X } from "lucide-react";
+import { Button } from "./button";
 import { cn } from "@/lib/utils";
 
 export interface TextFieldProps extends Omit<
@@ -62,16 +64,12 @@ const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
     const generatedId = React.useId();
     const id = customId || generatedId;
 
-    const [internalValue, setInternalValue] = React.useState<string>(
-      (value !== undefined
-        ? value
-        : defaultValue !== undefined
-          ? defaultValue
-          : "") as string
+    const [internalValue, setInternalValue] = React.useState(
+      defaultValue ?? ""
     );
 
     const isControlled = value !== undefined;
-    const currentValue = isControlled ? (value as string) : internalValue;
+    const currentValue = isControlled ? value : internalValue;
     const hasValue =
       currentValue !== undefined &&
       currentValue !== null &&
@@ -80,6 +78,12 @@ const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
     const isError = Boolean(error || errorMessageProp);
     const errorMessage =
       errorMessageProp || (typeof error === "string" ? error : undefined);
+    const description = errorMessage || supportingText;
+    const descriptionId = `${id}-description`;
+    const describedBy =
+      [props["aria-describedby"], description && descriptionId]
+        .filter(Boolean)
+        .join(" ") || undefined;
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
       if (!isControlled) {
@@ -119,12 +123,12 @@ const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
           <label
             htmlFor={id}
             className={cn(
-              "mb-1.5 flex items-center gap-1 text-xs font-medium tracking-tight transition-colors select-none md:text-sm",
+              "mb-1.5 flex items-center gap-1 text-xs font-medium tracking-tight select-none motion-safe:transition-colors md:text-sm",
               isError
                 ? "text-rose-600 dark:text-rose-400"
                 : disabled
                   ? "text-neutral-400 dark:text-zinc-600"
-                  : "text-neutral-900 dark:text-zinc-200"
+                  : "text-foreground"
             )}
           >
             <span>{label}</span>
@@ -139,16 +143,20 @@ const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
         {/* Main Input Container Box */}
         <div
           className={cn(
-            "group/field relative flex w-full items-center rounded-xl border transition-all duration-200",
+            "group/field relative flex w-full items-center rounded-xl border motion-safe:transition-[border-color,box-shadow] motion-safe:duration-200",
             sizeClasses[sizeVariant],
             // Resting state
             !isError &&
               !disabled &&
               "border-neutral-300/90 bg-white shadow-2xs hover:border-neutral-400 dark:border-zinc-800 dark:bg-zinc-900/90 dark:hover:border-zinc-700",
+            !isError &&
+              !disabled &&
+              props.type === "search" &&
+              "border-neutral-200 bg-neutral-100/80 dark:bg-zinc-900",
             // Focus state (Brand glow per design system)
             !isError &&
               !disabled &&
-              "focus-within:border-brand dark:focus-within:border-brand focus-within:ring-brand/15 dark:focus-within:ring-brand/20 focus-within:ring-3",
+              "focus-within:border-brand focus-within:ring-brand/15 dark:focus-within:ring-brand/20 focus-within:ring-3",
             // Error state (Red/Rose tint per design system)
             isError &&
               !disabled &&
@@ -162,12 +170,12 @@ const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
           {startIcon && (
             <div
               className={cn(
-                "mr-2.5 flex shrink-0 items-center justify-center transition-colors",
+                "mr-2.5 flex shrink-0 items-center justify-center motion-safe:transition-colors",
                 isError
                   ? "text-rose-500 dark:text-rose-400"
                   : disabled
                     ? "text-neutral-400 dark:text-zinc-600"
-                    : "group-focus-within/field:text-brand dark:group-focus-within/field:text-brand text-neutral-500 dark:text-zinc-400"
+                    : "text-muted-foreground group-focus-within/field:text-brand"
               )}
             >
               {startIcon}
@@ -181,12 +189,12 @@ const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
               <label
                 htmlFor={id}
                 className={cn(
-                  "mb-1 flex items-center gap-0.5 text-[11px] leading-none font-medium tracking-tight transition-colors select-none",
+                  "mb-1 flex items-center gap-0.5 text-[11px] leading-none font-medium tracking-tight select-none motion-safe:transition-colors",
                   isError
                     ? "font-semibold text-rose-600 dark:text-rose-400"
                     : disabled
                       ? "text-neutral-400 dark:text-zinc-600"
-                      : "group-focus-within/field:text-brand dark:group-focus-within/field:text-brand text-neutral-500 dark:text-zinc-400"
+                      : "text-muted-foreground group-focus-within/field:text-brand"
                 )}
               >
                 <span>{label}</span>
@@ -203,19 +211,22 @@ const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
               ref={ref}
               id={id}
               disabled={disabled}
+              required={required}
               value={currentValue}
               onChange={handleChange}
               placeholder={placeholder}
               className={cn(
-                "w-full border-none bg-transparent p-0 text-sm leading-normal font-normal shadow-none transition-colors outline-none md:text-[14px]",
+                "text-md w-full border-none bg-transparent p-0 font-normal shadow-none outline-none motion-safe:transition-colors",
                 // Text colors
                 isError
                   ? "text-rose-900 placeholder:text-rose-400/80 dark:text-rose-100 dark:placeholder:text-rose-400/60"
                   : disabled
                     ? "text-neutral-400 placeholder:text-neutral-400/60 dark:text-zinc-600 dark:placeholder:text-zinc-600"
-                    : "text-neutral-900 placeholder:text-neutral-400 dark:text-zinc-100 dark:placeholder:text-zinc-500"
+                    : "text-foreground placeholder:text-muted-foreground"
               )}
               {...props}
+              aria-invalid={isError || props["aria-invalid"]}
+              aria-describedby={describedBy}
             />
           </div>
 
@@ -223,24 +234,16 @@ const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
           <div className="ml-2 flex shrink-0 items-center gap-1.5">
             {/* Quick Clear (x) Button */}
             {clearable && hasValue && !disabled && (
-              <button
+              <Button
                 type="button"
+                size="icon-sm"
+                variant="ghost"
                 onClick={handleClear}
-                tabIndex={-1}
                 aria-label="Clear input"
-                className="flex h-4.5 w-4.5 cursor-pointer items-center justify-center rounded-full bg-neutral-800 text-white transition-all hover:opacity-80 active:scale-95 dark:bg-zinc-200 dark:text-zinc-900"
+                className="size-7"
               >
-                <svg
-                  className="h-2.5 w-2.5 fill-none stroke-current"
-                  viewBox="0 0 24 24"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M18 6 6 18" />
-                  <path d="m6 6 12 12" />
-                </svg>
-              </button>
+                <X aria-hidden="true" className="size-4" />
+              </Button>
             )}
 
             {/* Custom End Icon */}
@@ -261,7 +264,7 @@ const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
                 {/* Vertical Divider */}
                 <div
                   className={cn(
-                    "mx-2.5 h-5 w-px transition-colors",
+                    "mx-2.5 h-5 w-px motion-safe:transition-colors",
                     isError
                       ? "bg-rose-300 dark:bg-rose-800"
                       : "bg-neutral-200 dark:bg-zinc-800"
@@ -278,7 +281,7 @@ const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
                       : undefined
                   }
                   className={cn(
-                    "flex items-center gap-1.5 text-xs font-medium transition-colors select-none md:text-sm",
+                    "flex items-center gap-1.5 text-xs font-medium select-none motion-safe:transition-colors md:text-sm",
                     isError
                       ? "text-rose-800 dark:text-rose-300"
                       : disabled
@@ -293,10 +296,10 @@ const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
                   </span>
                   <svg
                     className={cn(
-                      "h-3.5 w-3.5 fill-none stroke-current transition-transform",
+                      "h-3.5 w-3.5 fill-none stroke-current motion-safe:transition-transform",
                       isError
                         ? "text-rose-600 dark:text-rose-400"
-                        : "text-neutral-500 dark:text-zinc-400"
+                        : "text-muted-foreground"
                     )}
                     viewBox="0 0 24 24"
                     strokeWidth="2"
@@ -312,18 +315,19 @@ const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
         </div>
 
         {/* Supporting / Helper Text / Error Message */}
-        {(supportingText || errorMessage) && (
+        {description && (
           <p
+            id={descriptionId}
             className={cn(
-              "mt-1.5 text-xs font-normal tracking-tight transition-colors",
+              "mt-1.5 text-xs font-normal tracking-tight motion-safe:transition-colors",
               isError
                 ? "font-medium text-rose-600 dark:text-rose-400"
                 : disabled
                   ? "text-neutral-400 dark:text-zinc-600"
-                  : "text-neutral-500 dark:text-zinc-400"
+                  : "text-muted-foreground"
             )}
           >
-            {errorMessage || supportingText}
+            {description}
           </p>
         )}
       </div>
@@ -341,7 +345,7 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
         ref={ref}
         type={type}
         className={cn(
-          "focus-visible:border-brand dark:focus-visible:border-brand focus-visible:ring-brand/15 dark:focus-visible:ring-brand/20 h-10 w-full min-w-0 rounded-xl border border-neutral-300/90 bg-white px-3.5 py-2 text-sm text-neutral-900 transition-all outline-none placeholder:text-neutral-400 focus-visible:ring-3 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-rose-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-500 dark:aria-invalid:border-rose-500",
+          "focus-visible:border-brand focus-visible:ring-brand/15 text-md dark:focus-visible:ring-brand/20 h-10 w-full min-w-0 rounded-xl border border-neutral-300/90 bg-white px-3.5 py-2 text-neutral-900 outline-none placeholder:text-neutral-500 focus-visible:ring-3 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-rose-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-400",
           className
         )}
         {...props}

@@ -1,12 +1,13 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
   getGenerationsApi,
   getDepartmentsApi,
   getClubRolesApi,
   getMemberProfileByIdApi,
   getAdminMembersApi,
+  getMemberDirectoryApi,
 } from "../api/member-management.api";
 import { memberManagementKeys } from "../queries/member-management.keys";
 import type {
@@ -18,6 +19,8 @@ import type {
 import type {
   AdminMemberListQuery,
   AdminMemberPageDto,
+  MemberDirectoryQuery,
+  MemberDirectoryPage,
 } from "../types/member-management.types";
 import type { ApiError } from "@/core/http/api-error";
 
@@ -59,5 +62,14 @@ export function useAdminMembersQuery(query?: AdminMemberListQuery) {
     queryKey: memberManagementKeys.members(query as Record<string, unknown>),
     queryFn: ({ signal }) => getAdminMembersApi(query, signal),
     staleTime: 1000 * 30,
+  });
+}
+
+export function useMemberDirectoryQuery(query: MemberDirectoryQuery) {
+  return useQuery<MemberDirectoryPage, ApiError>({
+    queryKey: memberManagementKeys.directory({ ...query }),
+    queryFn: ({ signal }) => getMemberDirectoryApi(query, signal),
+    placeholderData: keepPreviousData,
+    staleTime: 1000 * 60,
   });
 }

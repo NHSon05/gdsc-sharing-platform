@@ -6,8 +6,6 @@ import { useTranslation } from "@/core/i18n/i18n.context";
 import { useAdminContentsQuery } from "../../hooks/use-contents-query";
 import { useAdminContentByIdQuery } from "../../hooks/use-content-detail-query";
 import {
-  useApproveContentMutation,
-  useRejectContentMutation,
   useReturnToDraftMutation,
   useArchiveContentMutation,
 } from "../../hooks/use-content-mutations";
@@ -21,10 +19,8 @@ import type {
 } from "../../types/sharing.types";
 import {
   CheckCircle2,
-  XCircle,
   Eye,
   AlertCircle,
-  Loader2,
   Search,
   RotateCcw,
   Archive,
@@ -43,6 +39,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { LoadingState } from "@/components/ui/loading-state";
 
 type StatusFilterType = "ALL" | SharingContentStatus;
 
@@ -51,7 +48,7 @@ interface AdminReviewQueueProps {
 }
 
 export function AdminReviewQueue({
-  initialStatus = "PendingReview",
+  initialStatus = "ALL",
 }: AdminReviewQueueProps) {
   const { t } = useTranslation();
 
@@ -73,29 +70,27 @@ export function AdminReviewQueue({
   } = useAdminContentsQuery({
     status: activeStatus === "ALL" ? undefined : activeStatus,
     search: searchTerm.trim() || undefined,
-    sort: activeStatus === "PendingReview" ? "oldest" : sortOrder,
+    sort: sortOrder,
     page,
     pageSize,
   });
 
   // Queries for quick metric counters
   const { data: allMetric } = useAdminContentsQuery({ pageSize: 1 });
-  const { data: pendingMetric } = useAdminContentsQuery({
-    status: "PendingReview",
+  const { data: draftMetric } = useAdminContentsQuery({
+    status: "Draft",
     pageSize: 1,
   });
   const { data: publishedMetric } = useAdminContentsQuery({
     status: "Published",
     pageSize: 1,
   });
-  const { data: rejectedMetric } = useAdminContentsQuery({
-    status: "Rejected",
+  const { data: archivedMetric } = useAdminContentsQuery({
+    status: "Archived",
     pageSize: 1,
   });
 
   // Mutations
-  const approveMutation = useApproveContentMutation();
-  const rejectMutation = useRejectContentMutation();
   const returnToDraftMutation = useReturnToDraftMutation();
   const archiveMutation = useArchiveContentMutation();
 
@@ -103,13 +98,6 @@ export function AdminReviewQueue({
   const [selectedContentId, setSelectedContentId] = useState<string | null>(
     null
   );
-
-  // Reject Modal State
-  const [rejectDialogState, setRejectDialogState] = useState<{
-    isOpen: boolean;
-    item: ContentSummary | null;
-    reason: string;
-  }>({ isOpen: false, item: null, reason: "" });
 
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
 
@@ -125,51 +113,6 @@ export function AdminReviewQueue({
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
 
   // Handlers
-  const handleApprove = async (item: ContentSummary) => {
-    setFeedbackError(null);
-    try {
-      await approveMutation.mutateAsync({
-        id: item.id,
-        version: item.version,
-      });
-      if (selectedContentId === item.id) {
-        setSelectedContentId(null);
-      }
-    } catch (err: unknown) {
-      const apiErr = err as { status?: number; message?: string } | undefined;
-      if (apiErr?.status === 412) {
-        setFeedbackError(t("sharing.concurrencyError"));
-      } else {
-        setFeedbackError(apiErr?.message || "Không thể phê duyệt bài viết.");
-      }
-    }
-  };
-
-  const handleConfirmReject = async () => {
-    const { item, reason } = rejectDialogState;
-    if (!item || !reason.trim()) return;
-
-    setFeedbackError(null);
-    try {
-      await rejectMutation.mutateAsync({
-        id: item.id,
-        request: { reviewNote: reason.trim() },
-        version: item.version,
-      });
-      setRejectDialogState({ isOpen: false, item: null, reason: "" });
-      if (selectedContentId === item.id) {
-        setSelectedContentId(null);
-      }
-    } catch (err: unknown) {
-      const apiErr = err as { status?: number; message?: string } | undefined;
-      if (apiErr?.status === 412) {
-        setFeedbackError(t("sharing.concurrencyError"));
-      } else {
-        setFeedbackError(apiErr?.message || "Không thể từ chối bài viết.");
-      }
-    }
-  };
-
   const handleReturnToDraft = async (item: ContentSummary) => {
     if (
       !window.confirm(
@@ -221,18 +164,12 @@ export function AdminReviewQueue({
   const tabs: { id: StatusFilterType; label: string; count?: number }[] = [
     { id: "ALL", label: "Tất cả", count: allMetric?.totalCount },
     {
-      id: "PendingReview",
-      label: "Chờ phê duyệt",
-      count: pendingMetric?.totalCount,
-    },
-    {
       id: "Published",
       label: "Đã xuất bản",
       count: publishedMetric?.totalCount,
     },
-    { id: "Rejected", label: "Bị từ chối", count: rejectedMetric?.totalCount },
-    { id: "Draft", label: "Bản nháp" },
-    { id: "Archived", label: "Đã lưu trữ" },
+    { id: "Draft", label: "Bản nháp", count: draftMetric?.totalCount },
+    { id: "Archived", label: "Đã lưu trữ", count: archivedMetric?.totalCount },
   ];
 
   return (
@@ -251,21 +188,21 @@ export function AdminReviewQueue({
 
         <div
           onClick={() => {
-            setActiveStatus("PendingReview");
+            setActiveStatus("Draft");
             setPage(1);
           }}
           className={`cursor-pointer rounded-2xl border p-4 shadow-2xs transition-all ${
-            activeStatus === "PendingReview"
+            activeStatus === "Draft"
               ? "border-amber-400 bg-amber-50/70 dark:border-amber-700 dark:bg-amber-950/30"
               : "border-neutral-200/80 bg-white hover:border-amber-300 dark:border-zinc-800/80 dark:bg-zinc-900/60"
           }`}
         >
           <div className="flex items-center justify-between text-xs font-semibold text-amber-700 dark:text-amber-400">
-            <span>Chờ phê duyệt</span>
+            <span>Bản nháp</span>
             <Clock className="size-4" />
           </div>
           <div className="mt-2 text-2xl font-black text-amber-800 dark:text-amber-300">
-            {pendingMetric?.totalCount ?? 0}
+            {draftMetric?.totalCount ?? 0}
           </div>
         </div>
 
@@ -291,21 +228,21 @@ export function AdminReviewQueue({
 
         <div
           onClick={() => {
-            setActiveStatus("Rejected");
+            setActiveStatus("Archived");
             setPage(1);
           }}
           className={`cursor-pointer rounded-2xl border p-4 shadow-2xs transition-all ${
-            activeStatus === "Rejected"
+            activeStatus === "Archived"
               ? "border-rose-400 bg-rose-50/70 dark:border-rose-700 dark:bg-rose-950/30"
               : "border-neutral-200/80 bg-white hover:border-rose-300 dark:border-zinc-800/80 dark:bg-zinc-900/60"
           }`}
         >
           <div className="flex items-center justify-between text-xs font-semibold text-rose-700 dark:text-rose-400">
-            <span>Bị từ chối</span>
-            <XCircle className="size-4" />
+            <span>Đã lưu trữ</span>
+            <Archive className="size-4" />
           </div>
           <div className="mt-2 text-2xl font-black text-rose-800 dark:text-rose-300">
-            {rejectedMetric?.totalCount ?? 0}
+            {archivedMetric?.totalCount ?? 0}
           </div>
         </div>
       </div>
@@ -415,10 +352,10 @@ export function AdminReviewQueue({
               {isLoading ? (
                 <tr>
                   <td colSpan={6} className="py-20 text-center">
-                    <Loader2 className="text-brand mx-auto size-8 animate-spin" />
-                    <span className="mt-2 block text-xs text-neutral-500">
-                      Đang tải danh sách bài viết...
-                    </span>
+                    <LoadingState
+                      className="min-h-0 flex-col text-xs text-neutral-500"
+                      label="Đang tải danh sách bài viết..."
+                    />
                   </td>
                 </tr>
               ) : items.length === 0 ? (
@@ -429,9 +366,8 @@ export function AdminReviewQueue({
                       Không có bài viết nào
                     </h3>
                     <p className="mt-1 text-xs text-neutral-500 dark:text-zinc-500">
-                      {activeStatus === "PendingReview"
-                        ? t("sharing.noPendingReviews")
-                        : "Không tìm thấy bài viết nào trong danh mục hoặc từ khóa này."}
+                      Không tìm thấy bài viết nào trong danh mục hoặc từ khóa
+                      này.
                     </p>
                   </td>
                 </tr>
@@ -555,36 +491,6 @@ export function AdminReviewQueue({
                             <span>Chi tiết</span>
                           </Button>
 
-                          {/* Quick Actions for PendingReview */}
-                          {item.status === "PendingReview" && (
-                            <>
-                              <Button
-                                variant="destructive"
-                                size="sm"
-                                onClick={() =>
-                                  setRejectDialogState({
-                                    isOpen: true,
-                                    item,
-                                    reason: "",
-                                  })
-                                }
-                                className="h-8 text-xs"
-                              >
-                                <XCircle className="mr-1 size-3.5" />
-                                <span>{t("sharing.reject")}</span>
-                              </Button>
-                              <Button
-                                size="sm"
-                                disabled={approveMutation.isPending}
-                                onClick={() => handleApprove(item)}
-                                className="h-8 bg-emerald-600 text-xs text-white hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500"
-                              >
-                                <CheckCircle2 className="mr-1 size-3.5" />
-                                <span>{t("sharing.approve")}</span>
-                              </Button>
-                            </>
-                          )}
-
                           {/* Quick Action for Published: Archive & Return to Draft */}
                           {item.status === "Published" && (
                             <>
@@ -607,9 +513,8 @@ export function AdminReviewQueue({
                             </>
                           )}
 
-                          {/* Quick Action for Rejected & Archived: Return to Draft */}
-                          {(item.status === "Rejected" ||
-                            item.status === "Archived") && (
+                          {/* Quick Action for Archived: Return to Draft */}
+                          {item.status === "Archived" && (
                             <button
                               type="button"
                               onClick={() => handleReturnToDraft(item)}
@@ -687,9 +592,7 @@ export function AdminReviewQueue({
           </DialogHeader>
 
           {isLoadingDetail ? (
-            <div className="flex min-h-60 items-center justify-center">
-              <Loader2 className="size-8 animate-spin text-neutral-400" />
-            </div>
+            <LoadingState />
           ) : detailData ? (
             <div className="space-y-6 pt-2">
               {/* Header Details */}
@@ -721,19 +624,6 @@ export function AdminReviewQueue({
                   )}
                 </div>
               </div>
-
-              {/* Reject Note Banner if Rejected */}
-              {detailData.content.status === "Rejected" &&
-                detailData.reviewNote && (
-                  <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs dark:border-rose-900/60 dark:bg-rose-950/30">
-                    <h5 className="font-bold text-rose-800 dark:text-rose-300">
-                      Lý do từ chối từ Quản trị viên:
-                    </h5>
-                    <p className="mt-1 text-rose-700 dark:text-rose-400">
-                      {detailData.reviewNote}
-                    </p>
-                  </div>
-                )}
 
               {/* Cover Image */}
               {detailData.content.coverImageUrl && (
@@ -789,32 +679,6 @@ export function AdminReviewQueue({
                     Đóng
                   </Button>
 
-                  {/* Actions for PendingReview */}
-                  {detailData.content.status === "PendingReview" && (
-                    <>
-                      <Button
-                        variant="destructive"
-                        onClick={() => {
-                          setRejectDialogState({
-                            isOpen: true,
-                            item: detailData.content,
-                            reason: "",
-                          });
-                        }}
-                      >
-                        <XCircle className="mr-1.5 size-3.5" />
-                        <span>{t("sharing.reject")}</span>
-                      </Button>
-                      <Button
-                        onClick={() => handleApprove(detailData.content)}
-                        className="bg-emerald-600 text-white hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500"
-                      >
-                        <CheckCircle2 className="mr-1.5 size-3.5" />
-                        <span>{t("sharing.approve")}</span>
-                      </Button>
-                    </>
-                  )}
-
                   {/* Actions for Published */}
                   {detailData.content.status === "Published" && (
                     <>
@@ -835,9 +699,8 @@ export function AdminReviewQueue({
                     </>
                   )}
 
-                  {/* Actions for Rejected / Archived */}
-                  {(detailData.content.status === "Rejected" ||
-                    detailData.content.status === "Archived") && (
+                  {/* Actions for Archived */}
+                  {detailData.content.status === "Archived" && (
                     <Button
                       variant="outline"
                       onClick={() => handleReturnToDraft(detailData.content)}
@@ -850,69 +713,6 @@ export function AdminReviewQueue({
               </DialogFooter>
             </div>
           ) : null}
-        </DialogContent>
-      </Dialog>
-
-      {/* 6. Mandatory Reject Reason Dialog */}
-      <Dialog
-        open={rejectDialogState.isOpen}
-        onOpenChange={(open) =>
-          !open &&
-          setRejectDialogState({ isOpen: false, item: null, reason: "" })
-        }
-      >
-        <DialogContent className="max-w-md p-6">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base font-bold text-neutral-900 dark:text-white">
-              <XCircle className="size-4 text-rose-500" />
-              <span>Từ chối phê duyệt bài viết</span>
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-3 pt-2">
-            <p className="text-xs text-neutral-500 dark:text-zinc-400">
-              Vui lòng nhập lý do từ chối hoặc góp ý chỉnh sửa. Tác giả sẽ đọc
-              được nội dung này để hoàn thiện bài viết.
-            </p>
-            <textarea
-              value={rejectDialogState.reason}
-              onChange={(e) =>
-                setRejectDialogState((prev) => ({
-                  ...prev,
-                  reason: e.target.value,
-                }))
-              }
-              placeholder="Nhập lý do từ chối hoặc yêu cầu sửa đổi..."
-              rows={4}
-              className="w-full rounded-xl border border-neutral-200 bg-white p-3 text-xs text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-hidden dark:border-zinc-800 dark:bg-zinc-900 dark:text-white dark:placeholder:text-zinc-500"
-              required
-            />
-          </div>
-          <DialogFooter className="mt-4 flex justify-end gap-2">
-            <Button
-              variant="outline"
-              onClick={() =>
-                setRejectDialogState({
-                  isOpen: false,
-                  item: null,
-                  reason: "",
-                })
-              }
-            >
-              Hủy
-            </Button>
-            <Button
-              variant="destructive"
-              disabled={
-                !rejectDialogState.reason.trim() || rejectMutation.isPending
-              }
-              onClick={handleConfirmReject}
-            >
-              {rejectMutation.isPending && (
-                <Loader2 className="mr-1.5 size-3.5 animate-spin" />
-              )}
-              Xác nhận từ chối
-            </Button>
-          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

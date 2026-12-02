@@ -46,7 +46,7 @@ public sealed class SharingRulesTests
         content.Authors.Add(new(content.Id, contributor, SharingAuthorRole.Contributor, 1));
         Assert.False(SharingRules.CanRead(content, contributor, false));
         Assert.Throws<ForbiddenAccessException>(() => SharingRules.RequireEdit(content, contributor, false));
-        content.Submit(owner); content.Approve(Guid.NewGuid());
+        content.Publish(owner);
         Assert.True(SharingRules.CanRead(content, contributor, false));
         Assert.Throws<ForbiddenAccessException>(() => SharingRules.RequireEdit(content, contributor, false));
         SharingRules.RequireEdit(content, owner, false);

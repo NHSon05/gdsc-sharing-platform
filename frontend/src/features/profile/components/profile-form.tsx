@@ -7,7 +7,6 @@ import {
   GraduationCap,
   // Github,
   Check,
-  Loader2,
   AlertCircle,
 } from "lucide-react";
 import type { UserProfileDto } from "../types/profile.types";
@@ -188,13 +187,8 @@ export function ProfileForm({ profile, className }: ProfileFormProps) {
           variant="brand"
           size="md"
           disabled={!isDirty || isPending}
-          leftIcon={
-            isPending ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <Check className="size-4" />
-            )
-          }
+          loading={isPending}
+          leftIcon={<Check className="size-4" />}
           className="min-w-32 font-semibold shadow-md"
         >
           {isPending ? "Đang lưu..." : t("profile.saveChanges")}

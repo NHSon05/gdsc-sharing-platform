@@ -1,7 +1,9 @@
+import { PageEntrance } from "@/components/layout/PageEntrance";
+
 export default function AuthLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  return <div>{children}</div>;
+  return <PageEntrance>{children}</PageEntrance>;
 }

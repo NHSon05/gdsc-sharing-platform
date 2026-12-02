@@ -46,6 +46,9 @@ public sealed class SharingScheduleConfiguration : IEntityTypeConfiguration<Shar
     public void Configure(EntityTypeBuilder<SharingSchedule> b)
     {
         b.ToTable("SharingSchedules", t => { t.HasCheckConstraint("CK_SharingSchedules_Times", "\"EndsAtUtc\" > \"StartsAtUtc\""); t.HasCheckConstraint("CK_SharingSchedules_Status", "\"Status\" IN (0,1,2,3,4)"); t.HasCheckConstraint("CK_SharingSchedules_DeliveryMode", "(\"DeliveryMode\" = 0 AND \"MeetingUrl\" IS NOT NULL) OR (\"DeliveryMode\" = 1 AND \"Location\" IS NOT NULL) OR (\"DeliveryMode\" = 2 AND \"MeetingUrl\" IS NOT NULL AND \"Location\" IS NOT NULL)"); });
+        b.Property(x => x.CoverImageUrl).HasMaxLength(2048);
+        b.Property(x => x.ResourceUrl).HasMaxLength(2048);
+        b.Property(x => x.RegistrationUrl).HasMaxLength(2048);
         b.HasKey(x => x.Id); b.Property(x => x.Title).HasMaxLength(200).IsRequired(); b.Property(x => x.Description).HasColumnType("text"); b.Property(x => x.SharingType).HasConversion<int>().IsRequired(); b.Property(x => x.DeliveryMode).HasConversion<int>().IsRequired(); b.Property(x => x.TimeZoneId).HasMaxLength(100).IsRequired(); b.Property(x => x.Location).HasMaxLength(500); b.Property(x => x.MeetingUrl).HasMaxLength(2048); b.Property(x => x.Status).HasConversion<int>().IsRequired(); b.Property(x => x.AudienceScope).HasConversion<int>().IsRequired(); b.Property(x => x.CancellationReason).HasMaxLength(4000); b.Property(x => x.Version).IsConcurrencyToken().IsRequired(); b.HasIndex(x => new { x.Status, x.StartsAtUtc }); b.HasIndex(x => new { x.StartsAtUtc, x.EndsAtUtc }); b.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.CreatedByUserId).OnDelete(DeleteBehavior.Restrict);
     }
 }
@@ -68,4 +71,17 @@ public sealed class SharingScheduleAudienceGenerationConfiguration : IEntityType
 public sealed class SharingScheduleAudienceDepartmentConfiguration : IEntityTypeConfiguration<SharingScheduleAudienceDepartment>
 {
     public void Configure(EntityTypeBuilder<SharingScheduleAudienceDepartment> b) { b.ToTable("SharingScheduleAudienceDepartments"); b.HasKey(x => new { x.SharingScheduleId, x.DepartmentId }); b.HasOne(x => x.Schedule).WithMany(x => x.AudienceDepartments).HasForeignKey(x => x.SharingScheduleId).OnDelete(DeleteBehavior.Restrict); b.HasOne<GdscSharingPlatform.Domain.Departments.Department>().WithMany().HasForeignKey(x => x.DepartmentId).OnDelete(DeleteBehavior.Restrict); }
+}
+
+public sealed class SharingScheduleAudienceRoleConfiguration : IEntityTypeConfiguration<SharingScheduleAudienceRole>
+{
+    public void Configure(EntityTypeBuilder<SharingScheduleAudienceRole> b)
+    {
+        b.ToTable("SharingScheduleAudienceRoles");
+        b.HasKey(x => new { x.SharingScheduleId, x.ClubRoleId });
+        b.HasOne(x => x.Schedule).WithMany(x => x.AudienceRoles)
+            .HasForeignKey(x => x.SharingScheduleId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<GdscSharingPlatform.Domain.Memberships.ClubRole>().WithMany()
+            .HasForeignKey(x => x.ClubRoleId).OnDelete(DeleteBehavior.Restrict);
+    }
 }

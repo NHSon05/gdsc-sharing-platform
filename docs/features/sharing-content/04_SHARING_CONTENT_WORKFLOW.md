@@ -6,35 +6,27 @@
 Member tạo bài
 → Draft
 → Thêm Contributor, Tag và tài liệu
-→ Gửi duyệt
-→ PendingReview
-→ Admin Approve
-→ Published
+→ Owner bấm Đăng bài
+→ Published (không qua bước duyệt)
 → Admin Archive khi không còn sử dụng
 ```
 
-## 2. Luồng bị từ chối
+Bước duyệt bài đã bị bỏ. Migration `AddContentReportsAndDirectPublish` chuyển các bài `PendingReview` và `Rejected` cũ về `Draft`. Hai trạng thái này chỉ còn trong enum để đọc dữ liệu cũ.
+
+## 2. Báo cáo vi phạm
 
 ```text
-PendingReview
-→ Admin Reject kèm ReviewNote
-→ Rejected
-→ Owner chỉnh sửa
-→ Gửi duyệt lại
-→ PendingReview
+Thành viên báo cáo bài Published (lý do + chi tiết)
+→ ContentReport ở trạng thái Open, Admin nhận thông báo
+→ Admin xem ở tab "Báo cáo vi phạm" của Admin Portal
+→ Resolved (đã xử lý, ví dụ đã Archive bài) hoặc Dismissed (bỏ qua)
 ```
 
-## 3. Luồng rút yêu cầu duyệt
-
-Owner được rút bài từ `PendingReview` về `Draft` nếu Admin chưa hoàn tất xử lý. Hành động phải kiểm tra concurrency để tránh ghi đè quyết định duyệt vừa xảy ra.
-
-## 4. Quyền chỉnh sửa
+## 3. Quyền chỉnh sửa
 
 | Trạng thái    |    Owner    | Contributor  |           Admin           |
 | ------------- | :---------: | :----------: | :-----------------------: |
-| Draft         | Sửa toàn bộ | Không xem/sửa |           Có             |
-| PendingReview |    Không    |    Không     |     Chỉ duyệt/từ chối     |
-| Rejected      | Sửa toàn bộ | Sửa nội dung |            Có             |
+| Draft         | Sửa toàn bộ, Đăng bài | Không xem/sửa |           Có             |
 | Published     | Sửa toàn bộ |    Không     | Đưa về Draft hoặc Archive |
 | Archived      |    Không    |    Không     | Có thể khôi phục về Draft |
 
@@ -42,16 +34,15 @@ Contributor không được:
 
 - Xóa Owner.
 - Thêm hoặc xóa tác giả khác.
-- Gửi duyệt hoặc rút yêu cầu duyệt.
+- Đăng bài.
 - Thay đổi trạng thái.
 
-## 5. Quy tắc duyệt
+## 4. Quy tắc đăng bài
 
-- Chỉ Admin xử lý bài PendingReview.
-- Admin không được approve bài thiếu Owner hoặc BodyMarkdown.
-- Reject bắt buộc có lý do.
-- Approve xóa `ReviewNote` cũ và lưu `ReviewedByUserId`, `ReviewedAtUtc`, `PublishedAtUtc`.
-- Mỗi lần submit, approve, reject, return-to-draft và archive phải có audit log.
+- Chỉ Owner đăng bài.
+- Không đăng bài thiếu Owner hoặc BodyMarkdown.
+- Đăng lại sau khi trả về Draft giữ nguyên `PublishedAtUtc` lần đầu.
+- Mỗi lần publish, return-to-draft, archive, report và xử lý báo cáo đều có audit log.
 
 ## 6. Liên kết Roadmap
 

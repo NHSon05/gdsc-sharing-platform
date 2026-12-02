@@ -1,31 +1,32 @@
 "use client";
 
-import React, { useState } from "react";
+import { useRef, useState } from "react";
+import { BookOpen, CalendarDays, Presentation } from "lucide-react";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/input";
-import { MarkdownEditor } from "../common/MarkdownEditor";
 import { useTranslation } from "@/core/i18n/i18n.context";
-import { useTagsQuery } from "../../hooks/use-tags-query";
+import { CoverImageField } from "../common/CoverImageField";
+import { MarkdownEditor } from "../common/MarkdownEditor";
+import { TimedPostForm } from "../schedule/TimedPostForm";
+import { useComposerImages } from "../../hooks/use-composer-images";
 import {
   useCreateContentMutation,
+  usePublishContentMutation,
   useUpdateContentMutation,
-  useSubmitContentMutation,
-  useApproveContentMutation,
 } from "../../hooks/use-content-mutations";
-import { useSessionStore } from "@/core/session/session.store";
-import { selectCurrentUser } from "@/core/session/session.selectors";
+import { useTagsQuery } from "../../hooks/use-tags-query";
 import type {
   ContentRequest,
   ContentResponse,
 } from "../../types/sharing.types";
-import { AlertCircle, Loader2, Tag, Send } from "lucide-react";
 
 interface ContentFormDialogProps {
   isOpen: boolean;
@@ -34,319 +35,300 @@ interface ContentFormDialogProps {
   onSuccess?: (content: ContentResponse) => void;
 }
 
-function generateSlug(text: string): string {
-  return text
+type ComposerKind = "sharing" | "blog" | "event";
+const postTypes = [
+  { kind: "sharing", Icon: Presentation },
+  { kind: "blog", Icon: BookOpen },
+  { kind: "event", Icon: CalendarDays },
+] as const;
+
+function generateSlug(title: string): string {
+  return title
     .toLowerCase()
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/đ/g, "d")
     .replace(/[^a-z0-9]+/g, "-")
+    .slice(0, 200)
     .replace(/^-+|-+$/g, "");
 }
 
-interface ContentFormInnerProps {
-  initialData?: ContentResponse | null;
-  onClose: () => void;
-  onSuccess?: (content: ContentResponse) => void;
-}
-
-function ContentFormInner({
+function BlogForm({
   initialData,
   onClose,
   onSuccess,
-}: ContentFormInnerProps) {
+  onBusyChange,
+}: Omit<ContentFormDialogProps, "isOpen"> & {
+  onBusyChange: (value: boolean) => void;
+}) {
   const { t } = useTranslation();
   const { data: tags = [] } = useTagsQuery();
-
-  const createMutation = useCreateContentMutation();
-  const updateMutation = useUpdateContentMutation();
-  const submitMutation = useSubmitContentMutation();
-  const approveMutation = useApproveContentMutation();
-
-  const storeUser = useSessionStore(selectCurrentUser);
-  const isAdminOrLead = storeUser?.roles?.some((r) =>
-    ["Admin", "Lead", "SubLead", "CoreTeam"].includes(r)
-  );
-
-  const isEditing = Boolean(initialData);
+  const create = useCreateContentMutation();
+  const update = useUpdateContentMutation();
+  const publish = usePublishContentMutation();
+  const images = useComposerImages();
+  const busyRef = useRef(false);
 
   const [title, setTitle] = useState(initialData?.content.title ?? "");
-  const [slug, setSlug] = useState(initialData?.content.slug ?? "");
   const [summary, setSummary] = useState(initialData?.content.summary ?? "");
-  const [coverImageUrl, setCoverImageUrl] = useState(
-    initialData?.content.coverImageUrl ?? ""
+  const [cover, setCover] = useState(initialData?.content.coverImageUrl ?? "");
+  const [markdown, setMarkdown] = useState(initialData?.bodyMarkdown ?? "");
+  const [tagIds, setTagIds] = useState(
+    initialData?.tags.map(({ id }) => id) ?? []
   );
-  const [bodyMarkdown, setBodyMarkdown] = useState(
-    initialData?.bodyMarkdown ?? "# Giới thiệu\n\nNội dung chia sẻ..."
-  );
-  const [selectedTagIds, setSelectedTagIds] = useState<string[]>(
-    initialData?.tags?.map((item) => item.id) ?? []
-  );
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [activeAction, setActiveAction] = useState<"draft" | "publish">(
-    "publish"
-  );
+  const [error, setError] = useState<string>();
+  const [pending, setPending] = useState(false);
+  const [createdDraft, setCreatedDraft] = useState<ContentResponse>();
+  const slug =
+    initialData?.content.slug ??
+    createdDraft?.content.slug ??
+    generateSlug(title);
 
-  const handleTitleChange = (val: string) => {
-    setTitle(val);
-    if (!isEditing) {
-      setSlug(generateSlug(val));
-    }
-  };
-
-  const toggleTag = (tagId: string) => {
-    setSelectedTagIds((prev) =>
-      prev.includes(tagId)
-        ? prev.filter((id) => id !== tagId)
-        : [...prev, tagId]
-    );
-  };
-
-  const handleSave = async (action: "draft" | "publish") => {
-    setActiveAction(action);
-    setErrorMessage(null);
-
-    if (!title.trim()) {
-      setErrorMessage("Title is required.");
-      return;
-    }
-    if (!slug.trim()) {
-      setErrorMessage("Slug is required.");
-      return;
-    }
-    if (!summary.trim()) {
-      setErrorMessage("Summary is required.");
-      return;
-    }
-    if (!bodyMarkdown.trim()) {
-      setErrorMessage("Content markdown is required.");
-      return;
-    }
-
-    const payload: ContentRequest = {
-      title: title.trim(),
-      slug: slug.trim(),
-      summary: summary.trim(),
-      bodyMarkdown: bodyMarkdown.trim(),
-      tagIds: selectedTagIds,
-      contributorUserIds: [],
-      coverImageUrl: coverImageUrl.trim() || null,
-    };
-
+  const stageImage = (file: File) => {
     try {
-      if (isEditing && initialData) {
-        const result = await updateMutation.mutateAsync({
-          id: initialData.content.id,
-          request: payload,
-          version: initialData.content.version,
-        });
-        onSuccess?.(result);
-      } else {
-        const created = await createMutation.mutateAsync(payload);
-        if (action === "publish") {
-          try {
-            const submitted = await submitMutation.mutateAsync({
-              id: created.content.id,
-              version: created.content.version,
-            });
-
-            if (isAdminOrLead) {
-              try {
-                const approved = await approveMutation.mutateAsync({
-                  id: submitted.content.id,
-                  version: submitted.content.version,
-                });
-                onSuccess?.(approved);
-                onClose();
-                return;
-              } catch {
-                // fall back to submitted
-              }
-            }
-            onSuccess?.(submitted);
-          } catch {
-            onSuccess?.(created);
-          }
-        } else {
-          onSuccess?.(created);
-        }
-      }
-      onClose();
-    } catch (err: unknown) {
-      const apiErr = err as { status?: number; message?: string } | undefined;
-      if (apiErr?.status === 412) {
-        setErrorMessage(t("sharing.concurrencyError"));
-      } else {
-        setErrorMessage(
-          apiErr?.message || "An error occurred while saving the content."
-        );
-      }
+      setError(undefined);
+      return images.stage(file);
+    } catch (failure) {
+      setError(
+        failure instanceof Error
+          ? failure.message
+          : t("sharing.composer.saveFailed")
+      );
     }
   };
 
-  const isPending =
-    createMutation.isPending ||
-    updateMutation.isPending ||
-    submitMutation.isPending ||
-    approveMutation.isPending;
+  const save = async () => {
+    if (busyRef.current) return;
+    setError(undefined);
+    if (!title.trim() || !summary.trim() || !markdown.trim()) {
+      setError(t("sharing.composer.requiredBlog"));
+      return;
+    }
+    const finalSlug = slug || `blog-${crypto.randomUUID().slice(0, 8)}`;
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(finalSlug)) {
+      setError(t("sharing.composer.invalidSlug"));
+      return;
+    }
+
+    busyRef.current = true;
+    setPending(true);
+    onBusyChange(true);
+    try {
+      const { coverImageUrl, bodyMarkdown } = await images.resolve(
+        cover,
+        markdown.trim()
+      );
+      const request: ContentRequest = {
+        title: title.trim(),
+        slug: finalSlug,
+        summary: summary.trim(),
+        bodyMarkdown,
+        tagIds,
+        contributorUserIds:
+          initialData?.authors
+            .filter((author) => author.role === "Contributor")
+            .map(({ userId }) => userId) ?? [],
+        coverImageUrl,
+      };
+      const existing = initialData ?? createdDraft;
+      let result = existing
+        ? await update.mutateAsync({
+            id: existing.content.id,
+            request,
+            version: existing.content.version,
+          })
+        : await create.mutateAsync(request);
+
+      if (!initialData) setCreatedDraft(result);
+      if (!initialData) {
+        result = await publish.mutateAsync({
+          id: result.content.id,
+          version: result.content.version,
+        });
+      }
+      onSuccess?.(result);
+      onClose();
+    } catch (failure) {
+      setError(
+        failure instanceof Error
+          ? failure.message
+          : t("sharing.composer.saveFailed")
+      );
+    } finally {
+      busyRef.current = false;
+      setPending(false);
+      onBusyChange(false);
+    }
+  };
+
+  return (
+    <form
+      className="space-y-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void save();
+      }}
+    >
+      {error && (
+        <p
+          role="alert"
+          className="bg-destructive/10 text-destructive rounded-lg p-3 text-sm"
+        >
+          {error}
+        </p>
+      )}
+      <fieldset disabled={pending} className="space-y-4">
+        <TextField
+          label={t("sharing.contentTitle")}
+          value={title}
+          onChange={(event) => setTitle(event.target.value)}
+          maxLength={200}
+          required
+        />
+        <label className="block space-y-1 text-xs font-semibold">
+          {t("sharing.summary")}
+          <textarea
+            value={summary}
+            onChange={(event) => setSummary(event.target.value)}
+            rows={3}
+            maxLength={1000}
+            required
+            className="border-input bg-background focus-visible:outline-ring w-full rounded-xl border p-3 text-sm focus-visible:outline-2"
+          />
+        </label>
+        <CoverImageField
+          value={cover}
+          onImage={(file) => {
+            const url = stageImage(file);
+            if (url) setCover(url);
+          }}
+          onRemove={() => setCover("")}
+        />
+        <div className="space-y-1">
+          <p className="text-xs font-semibold">{t("sharing.bodyMarkdown")}</p>
+          <MarkdownEditor
+            value={markdown}
+            onChange={setMarkdown}
+            onImage={stageImage}
+            placeholder={t("sharing.composer.blogPlaceholder")}
+            minHeight="min-h-64"
+          />
+          <p className="text-muted-foreground text-xs">
+            {t("sharing.composer.inlineImageHint")}
+          </p>
+        </div>
+        {tags.length > 0 && (
+          <fieldset>
+            <legend className="mb-2 text-xs font-medium">
+              {t("sharing.tags")}
+            </legend>
+            <div className="flex flex-wrap gap-2">
+              {tags.map((tag) => (
+                <label
+                  key={tag.id}
+                  className="border-border flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs"
+                >
+                  <input
+                    type="checkbox"
+                    checked={tagIds.includes(tag.id)}
+                    onChange={() =>
+                      setTagIds((previous) =>
+                        previous.includes(tag.id)
+                          ? previous.filter((id) => id !== tag.id)
+                          : [...previous, tag.id]
+                      )
+                    }
+                  />
+                  {tag.name}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
+      </fieldset>
+      <DialogFooter className="border-border flex flex-wrap justify-end gap-2 border-t pt-4">
+        <Button
+          type="button"
+          variant="outline"
+          disabled={pending}
+          onClick={onClose}
+        >
+          {t("sharing.composer.cancel")}
+        </Button>
+        <Button type="submit" variant="brand" loading={pending}>
+          {t(
+            initialData ? "sharing.composer.saveChanges" : "sharing.sharePost"
+          )}
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}
+
+function ContentComposer({
+  initialData,
+  onClose,
+  onSuccess,
+  busy,
+  onBusyChange,
+}: Omit<ContentFormDialogProps, "isOpen"> & {
+  busy: boolean;
+  onBusyChange: (value: boolean) => void;
+}) {
+  const { t } = useTranslation();
+  const [type, setType] = useState<ComposerKind>("blog");
+  const [hasTimedDraft, setHasTimedDraft] = useState(false);
+  const [timedKind, setTimedKind] = useState<"sharing" | "event">("sharing");
 
   return (
     <>
       <DialogHeader>
-        <DialogTitle className="text-xl font-bold text-neutral-900 dark:text-white">
-          {isEditing ? t("sharing.editContent") : t("sharing.createContent")}
+        <DialogTitle>
+          {t(initialData ? "sharing.editContent" : "sharing.createContent")}
         </DialogTitle>
       </DialogHeader>
-
-      {errorMessage && (
-        <div className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300">
-          <AlertCircle className="size-4 shrink-0" />
-          <span>{errorMessage}</span>
+      {!initialData && (
+        <fieldset className="my-4" disabled={busy}>
+          <legend className="mb-2 text-xs font-semibold">
+            {t("sharing.composer.type")}
+          </legend>
+          <SegmentedControl
+            label={t("sharing.composer.type")}
+            value={type}
+            onValueChange={(kind) => {
+              setType(kind);
+              if (kind !== "blog") {
+                setHasTimedDraft(true);
+                setTimedKind(kind);
+              }
+            }}
+            options={postTypes.map(({ kind, Icon }) => ({
+              value: kind,
+              label: t(`sharing.composer.${kind}`),
+              text: t(`sharing.composer.${kind}`),
+              icon: <Icon className="size-4" />,
+            }))}
+            className="w-full"
+          />
+        </fieldset>
+      )}
+      <div hidden={type !== "blog"}>
+        <BlogForm
+          initialData={initialData}
+          onClose={onClose}
+          onSuccess={onSuccess}
+          onBusyChange={onBusyChange}
+        />
+      </div>
+      {hasTimedDraft && (
+        <div hidden={type === "blog"}>
+          <TimedPostForm
+            kind={timedKind}
+            onClose={onClose}
+            onBusyChange={onBusyChange}
+          />
         </div>
       )}
-
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          handleSave("publish");
-        }}
-        className="space-y-4"
-      >
-        {/* Title & Slug */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-neutral-700 dark:text-zinc-300">
-              {t("sharing.contentTitle")} *
-            </label>
-            <TextField
-              value={title}
-              onChange={(e) => handleTitleChange(e.target.value)}
-              placeholder="e.g. Clean Architecture in ASP.NET Core"
-              required
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-neutral-700 dark:text-zinc-300">
-              {t("sharing.slug")} *
-            </label>
-            <TextField
-              value={slug}
-              onChange={(e) => setSlug(e.target.value)}
-              placeholder="clean-architecture-aspnet-core"
-              required
-            />
-          </div>
-        </div>
-
-        {/* Summary */}
-        <div>
-          <label className="mb-1 block text-xs font-semibold text-neutral-700 dark:text-zinc-300">
-            {t("sharing.summary")} *
-          </label>
-          <textarea
-            value={summary}
-            onChange={(e) => setSummary(e.target.value)}
-            placeholder="Brief summary of what this sharing covers..."
-            rows={2}
-            className="w-full rounded-xl border border-neutral-200 bg-white p-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-hidden dark:border-zinc-800 dark:bg-zinc-900 dark:text-white dark:placeholder:text-zinc-500"
-            required
-          />
-        </div>
-
-        {/* Cover Image URL */}
-        <div>
-          <label className="mb-1 block text-xs font-semibold text-neutral-700 dark:text-zinc-300">
-            {t("sharing.coverImageUrl")}
-          </label>
-          <TextField
-            value={coverImageUrl}
-            onChange={(e) => setCoverImageUrl(e.target.value)}
-            placeholder="https://images.unsplash.com/photo-..."
-          />
-        </div>
-
-        {/* Tags Selection */}
-        {tags.length > 0 && (
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-neutral-700 dark:text-zinc-300">
-              {t("sharing.tags")}
-            </label>
-            <div className="flex flex-wrap gap-1.5 pt-1">
-              {tags.map((tag) => {
-                const selected = selectedTagIds.includes(tag.id);
-                return (
-                  <button
-                    key={tag.id}
-                    type="button"
-                    onClick={() => toggleTag(tag.id)}
-                    className={`inline-flex cursor-pointer items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold transition-all ${
-                      selected
-                        ? "bg-brand text-white shadow-xs"
-                        : "border border-neutral-200 bg-neutral-50 text-neutral-600 hover:bg-neutral-100 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:bg-zinc-800"
-                    }`}
-                  >
-                    <Tag className="size-3" />
-                    <span>{tag.name}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* Markdown Content */}
-        <div>
-          <label className="mb-1 block text-xs font-semibold text-neutral-700 dark:text-zinc-300">
-            {t("sharing.bodyMarkdown")} *
-          </label>
-          <MarkdownEditor
-            value={bodyMarkdown}
-            onChange={setBodyMarkdown}
-            placeholder="Write your article in Markdown..."
-            minHeight="min-h-80"
-          />
-        </div>
-
-        <DialogFooter className="flex flex-wrap items-center justify-end gap-2 border-t border-neutral-100 pt-4 dark:border-zinc-800">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onClose}
-            disabled={isPending}
-          >
-            Cancel
-          </Button>
-
-          {!isEditing && (
-            <Button
-              type="button"
-              variant="subtle"
-              disabled={isPending}
-              onClick={() => handleSave("draft")}
-            >
-              {isPending && activeAction === "draft" && (
-                <Loader2 className="mr-2 size-4 animate-spin" />
-              )}
-              {t("sharing.saveDraft")}
-            </Button>
-          )}
-
-          <Button
-            type="button"
-            variant="brand"
-            disabled={isPending}
-            onClick={() => handleSave("publish")}
-            className="font-semibold shadow-xs"
-          >
-            {isPending && activeAction === "publish" ? (
-              <Loader2 className="mr-2 size-4 animate-spin" />
-            ) : (
-              <Send className="mr-2 size-4" />
-            )}
-            {isEditing ? "Save Changes" : t("sharing.sharePost")}
-          </Button>
-        </DialogFooter>
-      </form>
     </>
   );
 }
@@ -357,15 +339,26 @@ export function ContentFormDialog({
   initialData,
   onSuccess,
 }: ContentFormDialogProps) {
+  const [busy, setBusy] = useState(false);
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto p-6">
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open && !busy) onClose();
+      }}
+    >
+      <DialogContent
+        className="max-h-[90dvh] max-w-3xl overflow-y-auto p-6"
+        showCloseButton={!busy}
+      >
         {isOpen && (
-          <ContentFormInner
+          <ContentComposer
             key={initialData?.content.id ?? "new-content"}
             initialData={initialData}
             onClose={onClose}
             onSuccess={onSuccess}
+            busy={busy}
+            onBusyChange={setBusy}
           />
         )}
       </DialogContent>

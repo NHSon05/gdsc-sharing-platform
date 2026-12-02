@@ -1,13 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import {
-  Mail,
-  KeyRound,
-  CheckCircle2,
-  Loader2,
-  AlertCircle,
-} from "lucide-react";
+import { Mail, KeyRound, CheckCircle2, AlertCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   Dialog,
@@ -186,13 +180,8 @@ export function EmailChangeDialog({
                 variant="brand"
                 size="md"
                 disabled={isPending}
-                leftIcon={
-                  isPending ? (
-                    <Loader2 className="size-4 animate-spin" />
-                  ) : (
-                    <Mail className="size-4" />
-                  )
-                }
+                loading={isPending}
+                leftIcon={<Mail className="size-4" />}
               >
                 {isPending ? "Đang gửi..." : t("profile.sendConfirmation")}
               </Button>
@@ -235,13 +224,8 @@ export function EmailChangeDialog({
                 variant="brand"
                 size="md"
                 disabled={isPending}
-                leftIcon={
-                  isPending ? (
-                    <Loader2 className="size-4 animate-spin" />
-                  ) : (
-                    <CheckCircle2 className="size-4" />
-                  )
-                }
+                loading={isPending}
+                leftIcon={<CheckCircle2 className="size-4" />}
               >
                 {isPending ? "Đang xác thực..." : t("profile.confirmButton")}
               </Button>

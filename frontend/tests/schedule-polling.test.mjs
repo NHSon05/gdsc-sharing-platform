@@ -68,7 +68,7 @@ for (const [hookName, apiName, keyName] of [
 }
 
 test("homepage requests three schedules with a 60-second polling interval", () => {
-  const path = "components/home/AuthenticatedHomeView.tsx";
+  const path = "components/home/HomeSidebar.tsx";
   const file = ts.createSourceFile(path, source(path), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
   const calls = [];
   function visit(node) {

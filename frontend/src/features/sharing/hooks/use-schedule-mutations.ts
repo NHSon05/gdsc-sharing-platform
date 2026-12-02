@@ -27,8 +27,13 @@ import type { ApiError } from "@/core/http/api-error";
 export function useCreateScheduleMutation() {
   const queryClient = useQueryClient();
 
-  return useMutation<ScheduleResponse, ApiError, ScheduleRequest>({
-    mutationFn: (request) => createScheduleApi(request),
+  return useMutation<
+    ScheduleResponse,
+    ApiError,
+    ScheduleRequest & { publish?: boolean }
+  >({
+    mutationFn: ({ publish, ...request }) =>
+      createScheduleApi(request, undefined, publish),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: sharingKeys.schedules.all() });
     },

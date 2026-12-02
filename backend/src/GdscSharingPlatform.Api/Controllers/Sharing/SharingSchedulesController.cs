@@ -21,8 +21,8 @@ public sealed class SharingSchedulesController(ISharingScheduleService service) 
     { var result = await service.GetAsync(id, false, ct); ETag(result.Version); return Ok(result); }
     [HttpPost]
     [ProducesResponseType(typeof(ScheduleResponse), 201)]
-    public async Task<ActionResult<ScheduleResponse>> Create(ScheduleRequest request, CancellationToken ct)
-    { var result = await service.CreateAsync(request, ct); ETag(result.Version); return CreatedAtAction(nameof(Get), new { id = result.Id }, result); }
+    public async Task<ActionResult<ScheduleResponse>> Create(ScheduleRequest request, CancellationToken ct, [FromQuery] bool publish = false)
+    { var result = await service.CreateAsync(request, ct, publish); ETag(result.Version); return CreatedAtAction(nameof(Get), new { id = result.Id }, result); }
     [HttpPatch("{id:guid}")]
     public async Task<ActionResult<ScheduleResponse>> Update(Guid id, ScheduleRequest request, CancellationToken ct)
     { var result = await service.UpdateAsync(id, request, Version(), ct); ETag(result.Version); return Ok(result); }

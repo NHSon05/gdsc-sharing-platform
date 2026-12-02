@@ -46,15 +46,50 @@ public sealed class SharingOperations(ApplicationDbContext db, ICurrentUserServi
         return db.SharingContents.Where(x => IsAdmin || x.Status == SharingContentStatus.Published
             || x.Authors.Any(a => a.UserId == uid && (a.AuthorRole == SharingAuthorRole.Owner || x.Status != SharingContentStatus.Draft)));
     }
+    public IQueryable<SharingSchedule> AudienceSchedules(Guid userId)
+    {
+        var matchingIds = TargetedScheduleMembers().Where(x => x.UserId == userId).Select(x => x.ScheduleId);
+        return db.SharingSchedules.Where(x => x.AudienceScope == AudienceScope.AllMembers || matchingIds.Contains(x.Id));
+    }
+
+    public IQueryable<Guid> TargetedScheduleMemberIds(Guid scheduleId) =>
+        TargetedScheduleMembers().Where(x => x.ScheduleId == scheduleId).Select(x => x.UserId);
+
+    private sealed class AudienceMember
+    {
+        public Guid ScheduleId { get; init; }
+        public Guid UserId { get; init; }
+    }
+
+    private IQueryable<AudienceMember> TargetedScheduleMembers()
+    {
+        var memberships = db.ClubMemberships.Where(m => m.IsActive);
+        var departments = db.DepartmentMemberships.Where(m => m.IsActive && m.ClubMembership.IsActive);
+        var generations = from target in db.SharingScheduleAudienceGenerations
+                          join member in memberships on target.ClubGenerationId equals member.GenerationId
+                          select new { ScheduleId = target.SharingScheduleId, member.UserId };
+        var departmentMembers = from target in db.SharingScheduleAudienceDepartments
+                                join member in departments on target.DepartmentId equals member.DepartmentId
+                                select new { ScheduleId = target.SharingScheduleId, member.ClubMembership.UserId };
+        var activeAssignments = db.RoleAssignments.Where(r => r.IsActive && r.ClubRole.IsActive
+            && r.DepartmentMembership.IsActive && r.DepartmentMembership.ClubMembership.IsActive);
+        var roleMembers = from target in db.SharingScheduleAudienceRoles
+                          join role in activeAssignments on target.ClubRoleId equals role.ClubRoleId
+                          select new { ScheduleId = target.SharingScheduleId, role.DepartmentMembership.ClubMembership.UserId };
+
+        return generations.Concat(departmentMembers).Concat(roleMembers)
+            .Select(x => new AudienceMember { ScheduleId = x.ScheduleId, UserId = x.UserId });
+    }
+
     public IQueryable<SharingSchedule> VisibleSchedules()
     {
         var uid = UserId;
-        return db.SharingSchedules.Where(x => IsAdmin || x.CreatedByUserId == uid || x.Presenters.Any(p => p.UserId == uid)
-            || (x.Status != SharingScheduleStatus.Draft && (x.AudienceScope == AudienceScope.AllMembers
-                || db.ClubMemberships.Any(m => m.UserId == uid && m.IsActive
-                    && (x.AudienceGenerations.Any(a => a.ClubGenerationId == m.GenerationId)
-                        || m.DepartmentMemberships.Any(d => d.IsActive && x.AudienceDepartments.Any(a => a.DepartmentId == d.DepartmentId)))))));
+        if (IsAdmin) return db.SharingSchedules;
+        var audienceIds = AudienceSchedules(uid).Select(x => x.Id);
+        return db.SharingSchedules.Where(x => x.CreatedByUserId == uid || x.Presenters.Any(p => p.UserId == uid)
+            || (x.Status != SharingScheduleStatus.Draft && audienceIds.Contains(x.Id)));
     }
+
     public async Task<SharingContent> ContentAsync(Guid id, CancellationToken ct) =>
         await db.SharingContents.Include(x => x.Authors).Include(x => x.Tags).SingleOrDefaultAsync(x => x.Id == id, ct)
         ?? throw new NotFoundException("Content", id);
@@ -72,7 +107,7 @@ public sealed class SharingOperations(ApplicationDbContext db, ICurrentUserServi
     public void RequireOwner(SharingContent content)
     {
         if (!content.Authors.Any(a => a.UserId == UserId && a.AuthorRole == SharingAuthorRole.Owner))
-            throw new ForbiddenAccessException("Only the Owner can submit or withdraw content.");
+            throw new ForbiddenAccessException("Only the Owner can publish content.");
     }
     public void Audit(string action, string entity, Guid id, object? metadata = null)
     {

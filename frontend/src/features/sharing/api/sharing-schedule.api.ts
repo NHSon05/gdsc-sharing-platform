@@ -53,12 +53,13 @@ export async function getScheduleByIdApi(
 
 export async function createScheduleApi(
   request: ScheduleRequest,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  publish = false
 ): Promise<ScheduleResponse> {
   const response = await httpClient.post<ScheduleResponse>(
     "/api/sharing/schedules",
     request,
-    { signal }
+    { signal, params: publish ? { publish: true } : undefined }
   );
   return response.data;
 }

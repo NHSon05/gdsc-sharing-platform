@@ -13,6 +13,9 @@ public sealed class SharingSchedule : BaseEntity
     }
     public string Title { get; private set; } = string.Empty;
     public string? Description { get; private set; }
+    public string? CoverImageUrl { get; private set; }
+    public string? ResourceUrl { get; private set; }
+    public string? RegistrationUrl { get; private set; }
     public SharingType SharingType { get; private set; }
     public DeliveryMode DeliveryMode { get; private set; }
     public DateTimeOffset StartsAtUtc { get; private set; }
@@ -40,7 +43,15 @@ public sealed class SharingSchedule : BaseEntity
     public void Complete(Guid actorUserId) { RequireStatus(SharingScheduleStatus.Ongoing); Status = SharingScheduleStatus.Completed; Touch(actorUserId); }
     public void Cancel(string reason, Guid actorUserId) { if (Status is not (SharingScheduleStatus.Draft or SharingScheduleStatus.Scheduled)) throw new InvalidOperationException("Schedule cannot be cancelled in its current status."); CancellationReason = Required(reason, 4000, nameof(reason)); Status = SharingScheduleStatus.Cancelled; Touch(actorUserId); }
     private void RequireStatus(SharingScheduleStatus status) { if (Status != status) throw new InvalidOperationException("Invalid schedule status transition."); }
+    public ICollection<SharingScheduleAudienceRole> AudienceRoles { get; private set; } = new List<SharingScheduleAudienceRole>();
+
     public void SetDescription(string? description) => Description = description;
+    public void SetDetails(string? coverImageUrl, string? resourceUrl, string? registrationUrl)
+    {
+        CoverImageUrl = coverImageUrl;
+        ResourceUrl = resourceUrl;
+        RegistrationUrl = registrationUrl;
+    }
     public void SetAudienceScope(AudienceScope scope) => AudienceScope = scope;
     public void Touch(Guid actorUserId) { Required(actorUserId, nameof(actorUserId)); Version++; UpdatedAtUtc = DateTimeOffset.UtcNow; }
     private static void ValidateDelivery(DeliveryMode mode, string? location, string? meetingUrl) { if (mode is DeliveryMode.Offline or DeliveryMode.Hybrid && string.IsNullOrWhiteSpace(location)) throw new ArgumentException("Location is required for this delivery mode.", nameof(location)); if (mode is DeliveryMode.Online or DeliveryMode.Hybrid && string.IsNullOrWhiteSpace(meetingUrl)) throw new ArgumentException("MeetingUrl is required for this delivery mode.", nameof(meetingUrl)); }

@@ -6,5 +6,6 @@ public enum NotificationType
     ContentCommented = 1,
     CommentReplied = 2,
     ScheduleUpdated = 3,
-    ScheduleCancelled = 4
+    ScheduleCancelled = 4,
+    ContentReported = 5
 }

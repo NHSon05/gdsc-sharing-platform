@@ -7,7 +7,7 @@ import { AdminSchedulesView } from "@/features/sharing";
 
 export default function AdminSchedulesPage() {
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto space-y-6 px-4 py-8 sm:px-6 lg:px-8">
       <div>
         <Link
           href="/admin?tab=schedules"

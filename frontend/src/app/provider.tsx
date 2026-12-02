@@ -9,7 +9,9 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   return (
     <QueryProvider>
       <SessionBoundary>
-        <I18nProvider><RealtimeProvider>{children}</RealtimeProvider></I18nProvider>
+        <I18nProvider>
+          <RealtimeProvider>{children}</RealtimeProvider>
+        </I18nProvider>
       </SessionBoundary>
     </QueryProvider>
   );

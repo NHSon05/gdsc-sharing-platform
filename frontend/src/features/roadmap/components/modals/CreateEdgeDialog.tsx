@@ -16,7 +16,6 @@ import type {
   RoadmapLineStyle,
   CreateEdgeRequest,
 } from "../../types/roadmap.types";
-import { Loader2 } from "lucide-react";
 
 interface CreateEdgeDialogProps {
   open: boolean;
@@ -201,12 +200,9 @@ export function CreateEdgeDialog({
               type="submit"
               variant="brand"
               size="sm"
-              disabled={createMutation.isPending}
+              loading={createMutation.isPending}
               className="gap-1.5 rounded-full"
             >
-              {createMutation.isPending && (
-                <Loader2 className="size-3.5 animate-spin" />
-              )}
               <span>Create Connection</span>
             </Button>
           </DialogFooter>

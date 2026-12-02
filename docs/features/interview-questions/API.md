@@ -11,7 +11,7 @@
 
 Unversioned `/api/interview-questions` and `/api/admin/interview-questions` aliases match existing feature routes. All routes require authentication. Anonymous requests return 401; Member requests to admin endpoints return 403.
 
-List query: `page` (default 1, max 1,000,000), `pageSize` (default 20, max 100), `search` (max 200 characters, case-insensitive literal substring), `level` (basic/intermediate/advanced), `department`, `topic` (each max 100 characters). Department and topic use exact array containment in JSONB. Invalid query values return 400. Pagination orders by UUID for deterministic results; it is not a snapshot across concurrent changes.
+List query: `page` (default 1, max 1,000,000), `pageSize` (default 20, max 100), `search` (max 200 characters, case-insensitive literal substring), `level` (basic/intermediate/advanced), `department`, `topic` (each max 100 characters). Department and topic use exact array containment in JSONB. Invalid query values return 400. The member list sorts by Basic, Intermediate, then Advanced before pagination. Other difficulty values follow Advanced. Rows of the same difficulty are ordered by UUID. The admin list is ordered by UUID. Pagination is not a snapshot across concurrent changes.
 
 List response: `{ items: [{ id, question, slug, level, status, needsReview }], total, page, pageSize }`. Detail response: `{ id, status, data }`; `data` is the original JSON object, not an escaped JSON string. Render answer/code content as text, not executable HTML.
 

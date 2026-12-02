@@ -9,8 +9,9 @@ public sealed class SharingDomainTests
 
     public static IEnumerable<object[]> ContentTransitions()
     {
-        foreach (var state in Enum.GetValues<SharingContentStatus>())
-        foreach (var action in new[] { "submit", "withdraw", "approve", "reject", "archive", "return" })
+        // PendingReview and Rejected are legacy statuses that new content can no longer reach.
+        foreach (var state in new[] { SharingContentStatus.Draft, SharingContentStatus.Published, SharingContentStatus.Archived })
+        foreach (var action in new[] { "publish", "archive", "return" })
             yield return [state, action];
     }
 
@@ -21,11 +22,8 @@ public sealed class SharingDomainTests
         var content = ContentAt(state);
         SharingContentStatus? target = action switch
         {
-            "submit" when state is SharingContentStatus.Draft or SharingContentStatus.Rejected => SharingContentStatus.PendingReview,
-            "withdraw" when state == SharingContentStatus.PendingReview => SharingContentStatus.Draft,
-            "approve" when state == SharingContentStatus.PendingReview => SharingContentStatus.Published,
-            "reject" when state == SharingContentStatus.PendingReview => SharingContentStatus.Rejected,
-            "archive" when state is SharingContentStatus.Draft or SharingContentStatus.Rejected or SharingContentStatus.Published => SharingContentStatus.Archived,
+            "publish" when state == SharingContentStatus.Draft => SharingContentStatus.Published,
+            "archive" when state is SharingContentStatus.Draft or SharingContentStatus.Published => SharingContentStatus.Archived,
             "return" when state is SharingContentStatus.Published or SharingContentStatus.Archived => SharingContentStatus.Draft,
             _ => null
         };
@@ -34,10 +32,7 @@ public sealed class SharingDomainTests
         {
             switch (action)
             {
-                case "submit": content.Submit(Actor); break;
-                case "withdraw": content.Withdraw(Actor); break;
-                case "approve": content.Approve(Actor); break;
-                case "reject": content.Reject(Actor, "Needs examples"); break;
+                case "publish": content.Publish(Actor); break;
                 case "archive": content.Archive(Actor); break;
                 case "return": content.ReturnToDraft(Actor); break;
             }
@@ -84,20 +79,17 @@ public sealed class SharingDomainTests
     }
 
     [Fact]
-    public void ContentOwnerReviewMetadataAndResubmission()
+    public void ContentOwnerPublishesDirectly_AndRepublishKeepsFirstPublishedAt()
     {
         var content = ContentAt(SharingContentStatus.Draft);
         Assert.Equal(Actor, Assert.Single(content.Authors).UserId);
         Assert.Equal(SharingAuthorRole.Owner, Assert.Single(content.Authors).AuthorRole);
-        content.Submit(Actor);
-        Assert.NotNull(content.SubmittedAtUtc);
-        Assert.Throws<ArgumentException>(() => content.Reject(Actor, " "));
-        content.Reject(Actor, "Examples");
-        Assert.Equal(Actor, content.ReviewedByUserId);
-        Assert.NotNull(content.ReviewedAtUtc);
-        content.Submit(Actor);
-        Assert.Null(content.ReviewNote);
-        content.Approve(Actor);
+        content.Publish(Actor);
+        Assert.Equal(SharingContentStatus.Published, content.Status);
+        var firstPublished = content.PublishedAtUtc;
+        content.ReturnToDraft(Actor);
+        content.Publish(Actor);
+        Assert.Equal(firstPublished, content.PublishedAtUtc);
         var published = content.PublishedAtUtc;
         Assert.NotNull(published);
         content.Update("New title", "new-title", "Summary", "New body", Actor);
@@ -173,9 +165,7 @@ public sealed class SharingDomainTests
     {
         var content = new SharingContent("Title", "title", "Summary", "Body", Actor);
         if (state == SharingContentStatus.Draft) return content;
-        content.Submit(Actor);
-        if (state == SharingContentStatus.Rejected) content.Reject(Actor, "Revise");
-        if (state is SharingContentStatus.Published or SharingContentStatus.Archived) content.Approve(Actor);
+        content.Publish(Actor);
         if (state == SharingContentStatus.Archived) content.Archive(Actor);
         return content;
     }

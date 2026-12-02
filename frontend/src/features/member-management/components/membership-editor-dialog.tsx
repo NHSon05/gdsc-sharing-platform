@@ -1,15 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import {
-  Plus,
-  Trash2,
-  Check,
-  Star,
-  Loader2,
-  AlertCircle,
-  Shield,
-} from "lucide-react";
+import { Plus, Trash2, Check, Star, AlertCircle, Shield } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -31,6 +23,7 @@ import {
 } from "../hooks/use-admin-membership-mutations";
 import { useMemberProfileQuery } from "../hooks/use-lookup-queries";
 import { useTranslation } from "@/core/i18n/i18n.context";
+import { LoadingState } from "@/components/ui/loading-state";
 
 export interface MembershipEditorDialogProps {
   userId: string;
@@ -187,9 +180,7 @@ export function MembershipEditorDialog({
         )}
 
         {isProfileLoading ? (
-          <div className="flex items-center justify-center p-8">
-            <Loader2 className="text-brand size-6 animate-spin" />
-          </div>
+          <LoadingState className="min-h-0 p-8" iconClassName="size-6" />
         ) : (
           <div className="space-y-6">
             {/* Action Bar: Assign to Gen */}
@@ -241,13 +232,8 @@ export function MembershipEditorDialog({
                     size="sm"
                     disabled={!selectedGenId || isPending}
                     onClick={handleAssignGen}
-                    leftIcon={
-                      isPending ? (
-                        <Loader2 className="size-3.5 animate-spin" />
-                      ) : (
-                        <Check className="size-3.5" />
-                      )
-                    }
+                    loading={isPending}
+                    leftIcon={<Check className="size-3.5" />}
                   >
                     Gán vào Gen
                   </Button>

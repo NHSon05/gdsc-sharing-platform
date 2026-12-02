@@ -2,6 +2,7 @@
 
 import React, { useState, useRef } from "react";
 import { MarkdownViewer } from "./MarkdownViewer";
+import { clipboardImage } from "../../hooks/use-composer-images";
 import { useTranslation } from "@/core/i18n/i18n.context";
 import {
   Bold,
@@ -13,12 +14,14 @@ import {
   Link2,
   FileCode,
   Eye,
+  ImagePlus,
   PenTool,
 } from "lucide-react";
 
 interface MarkdownEditorProps {
   value: string;
   onChange: (value: string) => void;
+  onImage?: (file: File) => string | undefined;
   placeholder?: string;
   minHeight?: string;
   className?: string;
@@ -27,6 +30,7 @@ interface MarkdownEditorProps {
 export function MarkdownEditor({
   value,
   onChange,
+  onImage,
   placeholder,
   minHeight = "min-h-72",
   className,
@@ -34,6 +38,7 @@ export function MarkdownEditor({
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<"write" | "preview">("write");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const imageInput = useRef<HTMLInputElement>(null);
 
   const insertText = (prefix: string, suffix = "", defaultText = "") => {
     const textarea = textareaRef.current;
@@ -58,6 +63,30 @@ export function MarkdownEditor({
     }, 0);
   };
 
+  const insertImage = (file: File) => {
+    const textarea = textareaRef.current;
+    if (!textarea || !onImage) return;
+    const url = onImage(file);
+    if (!url) return;
+
+    const start = textarea.selectionStart;
+    const end = textarea.selectionEnd;
+    const alt =
+      value
+        .slice(start, end)
+        .replace(/[\[\]\r\n]/g, " ")
+        .trim() || t("sharing.composer.imageDescription");
+    const prefix = start > 0 && value[start - 1] !== "\n" ? "\n\n" : "";
+    const markdown = `${prefix}![${alt}](${url})\n\n`;
+    onChange(value.slice(0, start) + markdown + value.slice(end));
+    requestAnimationFrame(() => {
+      if (!textarea.isConnected) return;
+      textarea.focus();
+      const altStart = start + prefix.length + 2;
+      textarea.setSelectionRange(altStart, altStart + alt.length);
+    });
+  };
+
   return (
     <div
       className={`overflow-hidden rounded-xl border border-neutral-200 bg-white dark:border-zinc-800 dark:bg-zinc-950 ${
@@ -71,6 +100,7 @@ export function MarkdownEditor({
           <button
             type="button"
             onClick={() => setActiveTab("write")}
+            aria-pressed={activeTab === "write"}
             className={`flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-semibold transition-all ${
               activeTab === "write"
                 ? "bg-brand text-white shadow-xs"
@@ -83,6 +113,7 @@ export function MarkdownEditor({
           <button
             type="button"
             onClick={() => setActiveTab("preview")}
+            aria-pressed={activeTab === "preview"}
             className={`flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-semibold transition-all ${
               activeTab === "preview"
                 ? "bg-brand text-white shadow-xs"
@@ -163,6 +194,30 @@ export function MarkdownEditor({
             >
               <Link2 className="size-4" />
             </button>
+            {onImage && (
+              <>
+                <input
+                  ref={imageInput}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  hidden
+                  onChange={(event) => {
+                    const file = event.currentTarget.files?.[0];
+                    event.currentTarget.value = "";
+                    if (file) insertImage(file);
+                  }}
+                />
+                <button
+                  type="button"
+                  aria-label={t("sharing.composer.insertImage")}
+                  title={t("sharing.composer.insertImage")}
+                  onClick={() => imageInput.current?.click()}
+                  className="rounded p-1.5 text-neutral-500 hover:bg-neutral-200/70 hover:text-neutral-900 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-white"
+                >
+                  <ImagePlus className="size-4" />
+                </button>
+              </>
+            )}
           </div>
         )}
       </div>
@@ -172,15 +227,29 @@ export function MarkdownEditor({
         {activeTab === "write" ? (
           <textarea
             ref={textareaRef}
+            aria-label={t("sharing.bodyMarkdown")}
             value={value}
             onChange={(e) => onChange(e.target.value)}
+            onPaste={
+              onImage
+                ? (event) => {
+                    const file = clipboardImage(event.clipboardData);
+                    if (!file) return;
+                    event.preventDefault();
+                    insertImage(file);
+                  }
+                : undefined
+            }
             placeholder={placeholder}
             className={`w-full resize-y font-mono text-sm leading-relaxed text-neutral-900 placeholder:text-neutral-400 focus:outline-hidden dark:text-zinc-100 dark:placeholder:text-zinc-600 ${minHeight}`}
           />
         ) : (
           <div className={`overflow-y-auto px-2 ${minHeight}`}>
             {value.trim() ? (
-              <MarkdownViewer content={value} />
+              <MarkdownViewer
+                content={value}
+                allowDraftImages={Boolean(onImage)}
+              />
             ) : (
               <p className="text-sm text-neutral-400 italic dark:text-zinc-600">
                 {t("sharing.preview")}: (Empty content)

@@ -1,11 +1,14 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Check, Copy } from "lucide-react";
 
 interface MarkdownViewerProps {
   content: string;
   className?: string;
+  allowDraftImages?: boolean;
 }
 
 function CodeBlock({ code, language }: { code: string; language?: string }) {
@@ -50,7 +53,90 @@ function CodeBlock({ code, language }: { code: string; language?: string }) {
   );
 }
 
-function parseInline(text: string): React.ReactNode[] {
+function markdownPageHref(href: string, pathname: string): string | null {
+  // Keep fragments, explicit schemes and browser-managed destinations native.
+  if (
+    !href ||
+    href.startsWith("#") ||
+    href.startsWith("//") ||
+    href.includes("\\") ||
+    /^[a-z][a-z\d+.-]*:/i.test(href)
+  ) {
+    return null;
+  }
+
+  try {
+    const origin = "https://app.invalid";
+    const url = new URL(href, origin + pathname);
+    if (
+      url.origin !== origin ||
+      url.pathname.startsWith("//") ||
+      /^\/(?:api|uploads|_next)(?:\/|$)/i.test(url.pathname) ||
+      /\/[^/]+\.[^/]+$/.test(url.pathname)
+    ) {
+      return null;
+    }
+    return url.pathname + url.search + url.hash;
+  } catch {
+    return null;
+  }
+}
+
+function MarkdownLink({ href, children }: { href: string; children: string }) {
+  const pathname = usePathname();
+  const pageHref = markdownPageHref(href.trim(), pathname);
+  const className =
+    "font-medium text-blue-600 underline underline-offset-2 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300";
+
+  if (pageHref) {
+    return (
+      <Link href={pageHref} prefetch={false} className={className}>
+        {children}
+      </Link>
+    );
+  }
+
+  const isExternal = href.startsWith("http://") || href.startsWith("https://");
+  return (
+    <a
+      href={href}
+      target={isExternal ? "_blank" : undefined}
+      rel={isExternal ? "noopener noreferrer" : undefined}
+      className={className}
+    >
+      {children}
+    </a>
+  );
+}
+
+function safeImageSource(
+  source: string,
+  allowDraftImages: boolean
+): string | null {
+  if (
+    source.startsWith("/") &&
+    !source.startsWith("//") &&
+    !source.includes("\\")
+  )
+    return source;
+  try {
+    const url = new URL(source);
+    if (
+      (url.protocol === "http:" || url.protocol === "https:") &&
+      !url.username &&
+      !url.password
+    )
+      return source;
+    return allowDraftImages && url.protocol === "blob:" ? source : null;
+  } catch {
+    return null;
+  }
+}
+
+function parseInline(
+  text: string,
+  allowDraftImages: boolean
+): React.ReactNode[] {
   // Regex to match images, inline code, bold, italic, and links safely
   const regex =
     /(!\[[^\]]*\]\([^)]+\)|`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\([^)]+\))/g;
@@ -62,11 +148,13 @@ function parseInline(text: string): React.ReactNode[] {
     // Image ![alt](url)
     const imgMatch = part.match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
     if (imgMatch) {
+      const src = safeImageSource(imgMatch[2].trim(), allowDraftImages);
+      if (!src) return imgMatch[1];
       return (
         <span key={index} className="my-2 block overflow-hidden rounded-xl">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src={imgMatch[2]}
+            src={src}
             alt={imgMatch[1] || "image"}
             className="max-h-96 w-auto max-w-full rounded-xl object-contain"
             loading="lazy"
@@ -111,19 +199,10 @@ function parseInline(text: string): React.ReactNode[] {
     // Link [text](url)
     const linkMatch = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
     if (linkMatch) {
-      const href = linkMatch[2];
-      const isExternal =
-        href.startsWith("http://") || href.startsWith("https://");
       return (
-        <a
-          key={index}
-          href={href}
-          target={isExternal ? "_blank" : undefined}
-          rel={isExternal ? "noopener noreferrer" : undefined}
-          className="font-medium text-blue-600 underline underline-offset-2 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300"
-        >
+        <MarkdownLink key={index} href={linkMatch[2]}>
           {linkMatch[1]}
-        </a>
+        </MarkdownLink>
       );
     }
 
@@ -131,7 +210,11 @@ function parseInline(text: string): React.ReactNode[] {
   });
 }
 
-export function MarkdownViewer({ content, className }: MarkdownViewerProps) {
+export function MarkdownViewer({
+  content,
+  className,
+  allowDraftImages = false,
+}: MarkdownViewerProps) {
   if (!content) {
     return null;
   }
@@ -155,7 +238,7 @@ export function MarkdownViewer({ content, className }: MarkdownViewerProps) {
             className="my-3 list-decimal space-y-1 pl-6 text-sm text-neutral-700 dark:text-zinc-300"
           >
             {listItems.map((item, i) => (
-              <li key={i}>{parseInline(item)}</li>
+              <li key={i}>{parseInline(item, allowDraftImages)}</li>
             ))}
           </ol>
         );
@@ -166,7 +249,7 @@ export function MarkdownViewer({ content, className }: MarkdownViewerProps) {
             className="my-3 list-disc space-y-1 pl-6 text-sm text-neutral-700 dark:text-zinc-300"
           >
             {listItems.map((item, i) => (
-              <li key={i}>{parseInline(item)}</li>
+              <li key={i}>{parseInline(item, allowDraftImages)}</li>
             ))}
           </ul>
         );
@@ -223,7 +306,7 @@ export function MarkdownViewer({ content, className }: MarkdownViewerProps) {
           key={`h1-${index}`}
           className="mt-8 mb-4 text-2xl font-bold tracking-tight text-neutral-900 sm:text-3xl dark:text-white"
         >
-          {parseInline(line.slice(2))}
+          {parseInline(line.slice(2), allowDraftImages)}
         </h1>
       );
       return;
@@ -236,7 +319,7 @@ export function MarkdownViewer({ content, className }: MarkdownViewerProps) {
           key={`h2-${index}`}
           className="mt-6 mb-3 text-xl font-bold tracking-tight text-neutral-900 sm:text-2xl dark:text-white"
         >
-          {parseInline(line.slice(3))}
+          {parseInline(line.slice(3), allowDraftImages)}
         </h2>
       );
       return;
@@ -249,7 +332,7 @@ export function MarkdownViewer({ content, className }: MarkdownViewerProps) {
           key={`h3-${index}`}
           className="mt-5 mb-2 text-lg font-bold text-neutral-900 sm:text-xl dark:text-white"
         >
-          {parseInline(line.slice(4))}
+          {parseInline(line.slice(4), allowDraftImages)}
         </h3>
       );
       return;
@@ -262,7 +345,7 @@ export function MarkdownViewer({ content, className }: MarkdownViewerProps) {
           key={`h4-${index}`}
           className="mt-4 mb-2 text-base font-semibold text-neutral-900 dark:text-white"
         >
-          {parseInline(line.slice(5))}
+          {parseInline(line.slice(5), allowDraftImages)}
         </h4>
       );
       return;
@@ -276,7 +359,7 @@ export function MarkdownViewer({ content, className }: MarkdownViewerProps) {
           key={`quote-${index}`}
           className="my-3 rounded-r-lg border-l-4 border-blue-500 bg-blue-50/50 py-2 pr-4 pl-4 text-sm leading-relaxed text-neutral-700 italic dark:bg-blue-950/20 dark:text-zinc-300"
         >
-          {parseInline(line.slice(2))}
+          {parseInline(line.slice(2), allowDraftImages)}
         </blockquote>
       );
       return;
@@ -314,7 +397,7 @@ export function MarkdownViewer({ content, className }: MarkdownViewerProps) {
           key={`p-${index}`}
           className="my-2.5 text-base leading-relaxed text-neutral-900 dark:text-zinc-300"
         >
-          {parseInline(line)}
+          {parseInline(line, allowDraftImages)}
         </p>
       );
     }

@@ -5,16 +5,16 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export function ProfilePageSkeleton() {
   return (
-    <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto space-y-6 px-4 py-8 sm:px-6 lg:px-8">
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left Column Skeleton */}
         <div className="space-y-6 lg:col-span-8">
           {/* Hero Card Skeleton */}
           <div className="overflow-hidden rounded-3xl border border-neutral-200/80 bg-white shadow-xs dark:border-zinc-800/80 dark:bg-[#0C0C0E]">
-            <Skeleton className="h-44 w-full sm:h-52 rounded-none" />
-            <div className="px-6 pb-6 pt-2 sm:px-8 space-y-4">
-              <div className="-mt-16 sm:-mt-20 flex items-end justify-between">
-                <Skeleton className="size-28 sm:size-32 rounded-full border-4 border-white dark:border-[#0C0C0E]" />
+            <Skeleton className="h-44 w-full rounded-none sm:h-52" />
+            <div className="space-y-4 px-6 pt-2 pb-6 sm:px-8">
+              <div className="-mt-16 flex items-end justify-between sm:-mt-20">
+                <Skeleton className="size-28 rounded-full border-4 border-white sm:size-32 dark:border-[#0C0C0E]" />
                 <Skeleton className="h-8 w-28 rounded-full" />
               </div>
               <div className="space-y-2">

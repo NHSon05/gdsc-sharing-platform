@@ -4,7 +4,6 @@ import type {
   ContentRequest,
   ContentResponse,
   ContentSummary,
-  ReviewRequest,
   SharingPage,
 } from "../types/sharing.types";
 
@@ -89,29 +88,13 @@ export async function updateContentApi(
   return response.data;
 }
 
-export async function submitContentApi(
+export async function publishContentApi(
   id: string,
   version: number,
   signal?: AbortSignal
 ): Promise<ContentResponse> {
   const response = await httpClient.post<ContentResponse>(
-    `/api/sharing/contents/${id}/submit`,
-    {},
-    {
-      headers: ifMatchHeaders(version),
-      signal,
-    }
-  );
-  return response.data;
-}
-
-export async function withdrawContentApi(
-  id: string,
-  version: number,
-  signal?: AbortSignal
-): Promise<ContentResponse> {
-  const response = await httpClient.post<ContentResponse>(
-    `/api/sharing/contents/${id}/withdraw`,
+    `/api/sharing/contents/${id}/publish`,
     {},
     {
       headers: ifMatchHeaders(version),
@@ -143,39 +126,6 @@ export async function getAdminContentByIdApi(
   const response = await httpClient.get<ContentResponse>(
     `/api/admin/sharing/contents/${id}`,
     { signal }
-  );
-  return response.data;
-}
-
-export async function approveContentApi(
-  id: string,
-  version: number,
-  signal?: AbortSignal
-): Promise<ContentResponse> {
-  const response = await httpClient.post<ContentResponse>(
-    `/api/admin/sharing/contents/${id}/approve`,
-    {},
-    {
-      headers: ifMatchHeaders(version),
-      signal,
-    }
-  );
-  return response.data;
-}
-
-export async function rejectContentApi(
-  id: string,
-  request: ReviewRequest,
-  version: number,
-  signal?: AbortSignal
-): Promise<ContentResponse> {
-  const response = await httpClient.post<ContentResponse>(
-    `/api/admin/sharing/contents/${id}/reject`,
-    request,
-    {
-      headers: ifMatchHeaders(version),
-      signal,
-    }
   );
   return response.data;
 }

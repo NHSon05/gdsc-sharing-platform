@@ -29,12 +29,8 @@ public sealed class SharingContentsController(ISharingContentService service) : 
     [HttpPatch("{id:guid}")]
     public async Task<ActionResult<ContentResponse>> Update(Guid id, ContentRequest request, CancellationToken ct)
     { var result = await service.UpdateAsync(id, request, Version(), ct); ETag(result.Content.Version); return Ok(result); }
-    [HttpPost("{id:guid}/submit")]
+    [HttpPost("{id:guid}/publish")]
     [EnableRateLimiting("sharing-submit")]
-    public async Task<ActionResult<ContentResponse>> Submit(Guid id, CancellationToken ct)
-    { var result = await service.TransitionAsync(id, ContentAction.Submit, Version(), null, ct); ETag(result.Content.Version); return Ok(result); }
-    [HttpPost("{id:guid}/withdraw")]
-    
-    public async Task<ActionResult<ContentResponse>> Withdraw(Guid id, CancellationToken ct)
-    { var result = await service.TransitionAsync(id, ContentAction.Withdraw, Version(), null, ct); ETag(result.Content.Version); return Ok(result); }
+    public async Task<ActionResult<ContentResponse>> Publish(Guid id, CancellationToken ct)
+    { var result = await service.TransitionAsync(id, ContentAction.Publish, Version(), ct); ETag(result.Content.Version); return Ok(result); }
 }

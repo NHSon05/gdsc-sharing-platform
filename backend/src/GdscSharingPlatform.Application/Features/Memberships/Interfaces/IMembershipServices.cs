@@ -55,6 +55,9 @@ public interface IGenerationService
 
 public interface IMemberMembershipService
 {
+    Task<IReadOnlyList<CoreTeamMemberDto>> GetCoreTeamAsync(
+        CancellationToken cancellationToken = default);
+
     Task<ClubMembershipSummaryDto> AssignMemberToGenAsync(
         Guid userId,
         AssignMemberToGenRequest request,

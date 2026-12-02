@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using GdscSharingPlatform.Application.Common.Security;
 using GdscSharingPlatform.Application.Features.Auth.Interfaces;
 using GdscSharingPlatform.Application.Features.Auth.Models;
@@ -15,6 +16,8 @@ public sealed class ExternalLoginService(
     IUserSessionService sessionService,
     ILogger<ExternalLoginService> logger) : IExternalLoginService
 {
+    public const string GoogleEnrollmentClaimType = "gdsc:google-enrollment";
+
     public async Task<AuthResponse> LoginAsync(
         VerifiedExternalIdentity identity,
         string? ipAddress,
@@ -53,64 +56,44 @@ public sealed class ExternalLoginService(
             var email = identity.Email.Trim();
 
             var existingUser = await userManager.FindByEmailAsync(email);
+            Claim? enrollment = null;
 
             if (existingUser is not null)
             {
-                // Có email trùng không chứng minh user đã đồng ý
-                // liên kết Google với tài khoản GDSC này.
-                throw new ExternalLoginException(
-                    "account_link_required");
+                await RequireAvailableAsync(existingUser);
+                enrollment = await FindEnrollmentAsync(existingUser, email)
+                    ?? throw new ExternalLoginException("account_link_required");
+                existingUser.EmailConfirmed = true;
+                user = existingUser;
+            }
+            else
+            {
+                var fullName = identity.DisplayName?.Trim();
+                if (string.IsNullOrWhiteSpace(fullName)) fullName = "Thành viên";
+
+                user = new ApplicationUser
+                {
+                    Id = Guid.NewGuid(),
+                    UserName = email,
+                    Email = email,
+                    EmailConfirmed = true,
+                    FullName = fullName.Length > 150 ? fullName[..150] : fullName,
+                    Status = UserStatus.Active
+                };
+
+                EnsureSucceeded(await userManager.CreateAsync(user), "user_creation_failed");
+                EnsureSucceeded(await userManager.AddToRoleAsync(user, RoleNames.Member), "member_role_assignment_failed");
+                isNewUser = true;
             }
 
-            var fullName = identity.DisplayName?.Trim();
-
-            if (string.IsNullOrWhiteSpace(fullName))
-            {
-                fullName = "Thành viên";
-            }
-
-            // Khớp giới hạn FullName trong EF configuration hiện tại.
-            if (fullName.Length > 150)
-            {
-                fullName = fullName[..150];
-            }
-
-            user = new ApplicationUser
-            {
-                Id = Guid.NewGuid(),
-                UserName = email,
-                Email = email,
-                EmailConfirmed = true,
-                FullName = fullName,
-                Status = UserStatus.Active
-            };
-
-            EnsureSucceeded(
-                await userManager.CreateAsync(user),
-                "user_creation_failed");
-
-            EnsureSucceeded(
-                await userManager.AddToRoleAsync(user, RoleNames.Member),
-                "member_role_assignment_failed");
-
-            EnsureSucceeded(
-                await userManager.AddLoginAsync(
-                    user,
-                    new UserLoginInfo(
-                        identity.Provider,
-                        identity.Subject,
-                        identity.Provider)),
-                "external_link_failed");
-
-            isNewUser = true;
+            EnsureSucceeded(await userManager.AddLoginAsync(user,
+                new UserLoginInfo(identity.Provider, identity.Subject, identity.Provider)), "external_link_failed");
+            if (enrollment is not null)
+                EnsureSucceeded(await userManager.RemoveClaimAsync(user, enrollment), "external_link_failed");
         }
-
-        if (user.IsDeleted ||
-            user.Status != UserStatus.Active ||
-            await userManager.IsLockedOutAsync(user))
+        else
         {
-            throw new ExternalLoginException(
-                "account_unavailable");
+            await RequireAvailableAsync(user);
         }
 
         // Import only when empty, preserving avatars chosen in the GDSC profile.
@@ -139,6 +122,28 @@ public sealed class ExternalLoginService(
             isNewUser);
 
         return response;
+    }
+
+    private async Task RequireAvailableAsync(ApplicationUser user)
+    {
+        if (user.IsDeleted || user.Status != UserStatus.Active || await userManager.IsLockedOutAsync(user))
+            throw new ExternalLoginException("account_unavailable");
+    }
+
+    private async Task<Claim?> FindEnrollmentAsync(ApplicationUser user, string verifiedEmail)
+    {
+        // Only explicitly provisioned, passwordless Gmail accounts may link this way.
+        if (user.PasswordHash is not null || !verifiedEmail.EndsWith("@gmail.com", StringComparison.OrdinalIgnoreCase))
+            return null;
+
+        var normalizedEmail = userManager.NormalizeEmail(verifiedEmail);
+        var claim = (await userManager.GetClaimsAsync(user)).FirstOrDefault(candidate =>
+            candidate.Type == GoogleEnrollmentClaimType && candidate.Value == normalizedEmail);
+        if (claim is null || (await userManager.GetLoginsAsync(user)).Count != 0)
+            return null;
+
+        var roles = await userManager.GetRolesAsync(user);
+        return roles.Contains(RoleNames.Member) && !roles.Contains(RoleNames.Admin) ? claim : null;
     }
 
     private static string? ValidatedAvatarUrl(string? value)

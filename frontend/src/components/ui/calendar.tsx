@@ -170,7 +170,7 @@ export function Calendar({
           type="button"
           onClick={handlePrevMonth}
           disabled={isYearPickerOpen}
-          className="flex size-8 cursor-pointer items-center justify-center rounded-full text-neutral-600 transition-colors hover:bg-neutral-100 disabled:opacity-30 dark:text-zinc-400 dark:hover:bg-zinc-800"
+          className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-neutral-600 transition-colors hover:bg-neutral-100 disabled:opacity-30 dark:text-zinc-400 dark:hover:bg-zinc-800"
           aria-label="Previous month"
         >
           <ChevronLeft className="size-4" />
@@ -182,16 +182,16 @@ export function Calendar({
             showYearPicker && setIsYearPickerOpen(!isYearPickerOpen)
           }
           className={cn(
-            "flex items-center gap-1.5 rounded-xl px-2.5 py-1 text-sm font-bold text-neutral-900 transition-colors hover:bg-neutral-100 dark:text-zinc-100 dark:hover:bg-zinc-800",
+            "flex min-w-0 items-center gap-1.5 rounded-xl px-1.5 py-1 text-sm font-bold text-neutral-900 transition-colors hover:bg-neutral-100 dark:text-zinc-100 dark:hover:bg-zinc-800",
             !showYearPicker && "cursor-default hover:bg-transparent"
           )}
         >
           <span>{format(currentDate, "MMMM yyyy")}</span>
           {showYearPicker &&
             (isYearPickerOpen ? (
-              <ChevronUp className="size-4 text-neutral-500" />
+              <ChevronUp className="size-4 shrink-0 text-neutral-500" />
             ) : (
-              <ChevronDown className="size-4 text-neutral-500" />
+              <ChevronDown className="size-4 shrink-0 text-neutral-500" />
             ))}
         </button>
 
@@ -199,7 +199,7 @@ export function Calendar({
           type="button"
           onClick={handleNextMonth}
           disabled={isYearPickerOpen}
-          className="flex size-8 cursor-pointer items-center justify-center rounded-full text-neutral-600 transition-colors hover:bg-neutral-100 disabled:opacity-30 dark:text-zinc-400 dark:hover:bg-zinc-800"
+          className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-neutral-600 transition-colors hover:bg-neutral-100 disabled:opacity-30 dark:text-zinc-400 dark:hover:bg-zinc-800"
           aria-label="Next month"
         >
           <ChevronRight className="size-4" />
@@ -260,19 +260,14 @@ export function Calendar({
                 (maxDate && isAfter(day, maxDate));
 
               if (!isCurrentMonth) {
-                return (
-                  <div
-                    key={day.toISOString()}
-                    className="flex size-9 items-center justify-center"
-                  />
-                );
+                return <div key={day.toISOString()} className="h-9" />;
               }
 
               return (
                 <div
                   key={day.toISOString()}
                   className={cn(
-                    "relative flex size-9 items-center justify-center p-0 text-xs font-normal",
+                    "relative flex h-9 min-w-0 items-center justify-center text-xs font-normal",
                     isRangeMiddle && "bg-neutral-100 dark:bg-zinc-800",
                     isRangeStart &&
                       rangeValue?.to &&
@@ -287,7 +282,7 @@ export function Calendar({
                     disabled={isDisabled}
                     onClick={() => handleSelectDay(day)}
                     className={cn(
-                      "flex size-8 cursor-pointer items-center justify-center rounded-full transition-all duration-150",
+                      "flex size-8 max-w-full cursor-pointer items-center justify-center rounded-full transition-all duration-150",
                       // Default non-selected
                       !isSingleSelected &&
                         !isRangeStart &&

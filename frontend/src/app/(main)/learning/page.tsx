@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState, Suspense } from "react";
-import { useSearchParams, useRouter, usePathname } from "next/navigation";
+import React, { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   LearningSubNav,
   LearningSidebar,
@@ -16,24 +16,56 @@ import { Button } from "@/components/ui/button";
 import { AlertCircle, ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslation } from "@/core/i18n/i18n.context";
 
+type LearningFilters = {
+  search: string;
+  department?: string;
+  topic?: string;
+  page: number;
+  pageSize: number;
+};
+
+const defaultFilters: LearningFilters = { search: "", page: 1, pageSize: 100 };
+const filterParams = ["search", "department", "topic", "page", "pageSize"];
+
 function LearningPageContent() {
   const searchParams = useSearchParams();
-  const router = useRouter();
-  const pathname = usePathname();
   const { t } = useTranslation();
+  const [filters, setFilters] = useState<LearningFilters>(() => ({
+    search: searchParams.get("search") ?? defaultFilters.search,
+    department: searchParams.get("department") || undefined,
+    topic: searchParams.get("topic") || undefined,
+    page: Math.min(
+      1_000_000,
+      Math.max(
+        1,
+        Number.parseInt(searchParams.get("page") ?? "", 10) ||
+          defaultFilters.page
+      )
+    ),
+    pageSize: Math.min(
+      100,
+      Math.max(
+        1,
+        Number.parseInt(searchParams.get("pageSize") ?? "", 10) ||
+          defaultFilters.pageSize
+      )
+    ),
+  }));
+  const {
+    search: currentSearch,
+    department: currentDepartment,
+    topic: currentTopic,
+    page: currentPage,
+    pageSize,
+  } = filters;
 
-  // Search & Filter State from URL or local
-  const currentSearch = searchParams.get("search") || "";
-  const currentDepartment = searchParams.get("department") || undefined;
-  const currentTopic = searchParams.get("topic") || undefined;
-  const currentPage = Math.max(
-    1,
-    parseInt(searchParams.get("page") || "1", 10)
-  );
-  const pageSize = Math.min(
-    100,
-    Math.max(1, parseInt(searchParams.get("pageSize") || "100", 10))
-  );
+  // Keep the selection from an old link while clearing its filters from the address.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (!filterParams.some((key) => url.searchParams.has(key))) return;
+    for (const key of filterParams) url.searchParams.delete(key);
+    window.history.replaceState(null, "", url);
+  }, []);
 
   const [activeCategoryLabel, setActiveCategoryLabel] = useState<string | null>(
     null
@@ -65,20 +97,8 @@ function LearningPageContent() {
       topic: currentTopic,
     });
 
-  const updateQueryParams = (newParams: Record<string, string | undefined>) => {
-    const params = new URLSearchParams(searchParams.toString());
-    Object.entries(newParams).forEach(([key, val]) => {
-      if (val) {
-        params.set(key, val);
-      } else {
-        params.delete(key);
-      }
-    });
-    router.replace(`${pathname}?${params.toString()}`);
-  };
-
-  const handleSearchChange = (value: string) => {
-    updateQueryParams({ search: value || undefined, page: "1" });
+  const handleSearchChange = (search: string) => {
+    setFilters((previous) => ({ ...previous, search, page: 1 }));
   };
 
   const handleSelectCategory = (cat: {
@@ -87,16 +107,17 @@ function LearningPageContent() {
     label: string;
   }) => {
     setActiveCategoryLabel(cat.label);
-    updateQueryParams({
+    setFilters((previous) => ({
+      ...previous,
       department: cat.department,
       topic: cat.topic,
-      page: "1",
-    });
+      page: 1,
+    }));
   };
 
   const handleResetFilters = () => {
     setActiveCategoryLabel(null);
-    router.replace(pathname);
+    setFilters(defaultFilters);
   };
 
   const handleOpenModal = (
@@ -130,7 +151,7 @@ function LearningPageContent() {
       : t("learning.totalQuestionsEmpty");
 
   return (
-    <div className="flex min-h-[calc(100vh-4rem)] flex-col bg-neutral-50/50 dark:bg-[#070709]">
+    <div className="border-border @container/learning flex min-h-[calc(100dvh-4rem)] flex-col rounded-2xl border bg-neutral-50/50 dark:bg-[#070709]">
       {/* Top Sub-Navigation with Search Bar */}
       <LearningSubNav
         searchTerm={currentSearch}
@@ -138,7 +159,7 @@ function LearningPageContent() {
       />
 
       {/* Main Content Area: Split Sidebar + Question Feed */}
-      <div className="mx-auto flex w-full max-w-7xl flex-1">
+      <div className="grid w-full flex-1 grid-cols-1 @min-[31rem]/learning:grid-cols-[auto_minmax(0,1fr)]">
         {/* Left Categories Sidebar */}
         <LearningSidebar
           activeCategory={activeCategoryId}
@@ -148,20 +169,24 @@ function LearningPageContent() {
         />
 
         {/* Right Questions Feed */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">
+        <section
+          aria-labelledby="learning-heading"
+          className="min-w-0 p-4 sm:p-6 lg:p-8"
+        >
           {/* Header row: Category Title & Count */}
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-neutral-400 pb-4 dark:border-zinc-800/80">
+          <div className="border-border mb-6 flex flex-wrap items-center justify-between gap-3 border-b pb-4">
             <div>
-              <h1 className="text-lg font-bold tracking-tight text-neutral-900 dark:text-white">
+              <h1
+                id="learning-heading"
+                className="text-foreground text-lg font-bold tracking-tight"
+              >
                 {displayCategoryTitle}
               </h1>
-              <p className="text-sm text-neutral-900 dark:text-zinc-400">
-                {countText}
-              </p>
+              <p className="text-md text-muted-foreground">{countText}</p>
             </div>
 
             {/* Level indicator note */}
-            <div className="flex items-center gap-4 text-sm text-neutral-900 dark:text-zinc-500">
+            <div className="text-muted-foreground flex flex-wrap items-center gap-3 text-sm">
               <span className="inline-block size-2 rounded-full bg-blue-500" />
               <span>{t("learning.basicLevel")}</span>
               <span className="inline-block size-2 rounded-full bg-amber-500" />
@@ -175,7 +200,7 @@ function LearningPageContent() {
           {isLoading ? (
             <LearningSkeleton />
           ) : isError ? (
-            <div className="flex min-h-64 flex-col items-center justify-center rounded-3xl border border-neutral-200 bg-white p-8 text-center dark:border-zinc-800 dark:bg-[#0C0C0E]">
+            <div className="border-border flex min-h-64 flex-col items-center justify-center rounded-3xl border bg-white p-8 text-center dark:bg-[#0C0C0E]">
               <AlertCircle className="size-8 text-rose-500" />
               <p className="mt-2 text-sm font-bold text-neutral-900 dark:text-zinc-200">
                 {t("learning.loadFailed")}
@@ -213,7 +238,7 @@ function LearningPageContent() {
 
               {/* Pagination Controls */}
               {totalPages > 1 && (
-                <div className="mt-8 flex items-center justify-between border-t border-neutral-200/80 pt-4 dark:border-zinc-800/80">
+                <div className="border-border mt-8 flex items-center justify-between border-t pt-4">
                   <span className="text-xs text-neutral-500 dark:text-zinc-400">
                     {t("learning.pageIndicator")
                       .replace("{page}", String(currentPage))
@@ -226,7 +251,10 @@ function LearningPageContent() {
                       size="sm"
                       disabled={currentPage <= 1}
                       onClick={() =>
-                        updateQueryParams({ page: String(currentPage - 1) })
+                        setFilters((previous) => ({
+                          ...previous,
+                          page: previous.page - 1,
+                        }))
                       }
                       className="h-8 text-xs font-semibold"
                     >
@@ -239,7 +267,10 @@ function LearningPageContent() {
                       size="sm"
                       disabled={currentPage >= totalPages}
                       onClick={() =>
-                        updateQueryParams({ page: String(currentPage + 1) })
+                        setFilters((previous) => ({
+                          ...previous,
+                          page: previous.page + 1,
+                        }))
                       }
                       className="h-8 text-xs font-semibold"
                     >
@@ -251,7 +282,7 @@ function LearningPageContent() {
               )}
             </div>
           )}
-        </main>
+        </section>
       </div>
 
       {/* Question Detail Modal */}
@@ -271,7 +302,7 @@ export default function LearningPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-7xl p-8">
+        <div className="mx-auto p-8">
           <LearningSkeleton />
         </div>
       }

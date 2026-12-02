@@ -11,7 +11,6 @@ import { selectCurrentUser } from "@/core/session/session.selectors";
 import type { CurrentUserDto } from "@/features/auth/types/auth.types";
 import {
   PenSquare,
-  Sparkles,
   Tag as TagIcon,
   Image as ImageIcon,
   CheckCircle2,
@@ -49,7 +48,7 @@ export function QuickShareComposer({
     <>
       <Card
         variant="default"
-        className={`group hover:border-brand/50 dark:hover:border-brand/40 relative overflow-hidden rounded-2xl border border-neutral-200/90 bg-white p-5 shadow-xs transition-all duration-200 hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900/95 ${className ?? ""}`}
+        className={`group hover:border-brand/50 dark:hover:border-brand/40 relative overflow-hidden rounded-2xl bg-white p-4 shadow-xs transition-all duration-200 hover:shadow-md dark:border-zinc-800 dark:bg-zinc-900/95 ${className ?? ""}`}
       >
         {/* Top Header Row */}
         <div className="flex items-center gap-3">
@@ -89,11 +88,11 @@ export function QuickShareComposer({
 
         {/* Bottom Quick Action Pills */}
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100 pt-3 dark:border-zinc-800/80">
-          <div className="flex items-center gap-1 sm:gap-2">
+          <div className="flex flex-wrap items-center gap-1 sm:gap-2">
             <button
               type="button"
               onClick={() => setIsDialogOpen(true)}
-              className="hover:bg-brand-muted hover:text-brand dark:hover:bg-brand-muted dark:hover:text-brand inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-neutral-600 transition-colors dark:text-zinc-400"
+              className="hover:bg-brand-muted hover:text-brand dark:hover:bg-brand-muted dark:hover:text-brand inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-neutral-600 transition-colors dark:text-zinc-400"
             >
               <PenSquare className="text-brand size-3.5" />
               <span>{t("sharing.createPost")}</span>
@@ -102,7 +101,7 @@ export function QuickShareComposer({
             <button
               type="button"
               onClick={() => setIsDialogOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-neutral-600 transition-colors hover:bg-emerald-50 hover:text-emerald-700 dark:text-zinc-400 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-400"
+              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-neutral-600 transition-colors hover:bg-emerald-50 hover:text-emerald-700 dark:text-zinc-400 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-400"
             >
               <TagIcon className="size-3.5 text-emerald-600 dark:text-emerald-400" />
               <span>{t("sharing.quickTags")}</span>
@@ -111,17 +110,12 @@ export function QuickShareComposer({
             <button
               type="button"
               onClick={() => setIsDialogOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-neutral-600 transition-colors hover:bg-sky-50 hover:text-sky-700 dark:text-zinc-400 dark:hover:bg-sky-950/40 dark:hover:text-sky-400"
+              className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium text-neutral-600 transition-colors hover:bg-sky-50 hover:text-sky-700 dark:text-zinc-400 dark:hover:bg-sky-950/40 dark:hover:text-sky-400"
             >
               <ImageIcon className="size-3.5 text-sky-600 dark:text-sky-400" />
               <span>{t("sharing.coverImage")}</span>
             </button>
           </div>
-
-          <span className="hidden items-center gap-1 text-[11px] font-medium text-neutral-400 md:inline-flex dark:text-zinc-500">
-            <Sparkles className="text-brand size-3" />
-            <span>GDSC Sharing Platform</span>
-          </span>
         </div>
 
         {/* Success Alert Banner */}

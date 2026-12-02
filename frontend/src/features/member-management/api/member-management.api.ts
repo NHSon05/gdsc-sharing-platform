@@ -18,6 +18,8 @@ import type {
   ReplaceMemberRolesRequest,
   AdminMemberListQuery,
   AdminMemberPageDto,
+  MemberDirectoryQuery,
+  MemberDirectoryPage,
 } from "../types/member-management.types";
 
 /* ==========================================================================
@@ -262,4 +264,15 @@ export async function updateMemberSystemRolesApi(
     { roles },
     { signal }
   );
+}
+
+export async function getMemberDirectoryApi(
+  query: MemberDirectoryQuery,
+  signal?: AbortSignal
+): Promise<MemberDirectoryPage> {
+  const response = await httpClient.get<MemberDirectoryPage>(
+    "/api/v1/member-directory",
+    { params: query, signal }
+  );
+  return response.data;
 }

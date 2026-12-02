@@ -36,8 +36,9 @@ export function ProfileSummaryCard({
         {bio ? (
           <div className="space-y-3 whitespace-pre-line">{bio}</div>
         ) : (
-          <p className="italic text-neutral-400 dark:text-zinc-500">
-            Chưa có thông tin giới thiệu. Nhấn vào biểu tượng cây bút để cập nhật tóm tắt về bản thân, chuyên môn và định hướng phát triển.
+          <p className="text-neutral-400 italic dark:text-zinc-500">
+            Chưa có thông tin giới thiệu. Nhấn vào biểu tượng cây bút để cập
+            nhật tóm tắt về bản thân, chuyên môn và định hướng phát triển.
           </p>
         )}
       </div>

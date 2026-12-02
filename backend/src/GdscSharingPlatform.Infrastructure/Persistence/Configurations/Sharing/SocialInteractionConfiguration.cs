@@ -113,3 +113,23 @@ public sealed class OutboxMessageConfiguration : IEntityTypeConfiguration<Outbox
         b.HasIndex(x => new { x.ProcessedAtUtc, x.NextAttemptAtUtc, x.OccurredAtUtc });
     }
 }
+
+public sealed class ContentReportConfiguration : IEntityTypeConfiguration<ContentReport>
+{
+    public void Configure(EntityTypeBuilder<ContentReport> b)
+    {
+        b.ToTable("ContentReports");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.Reason).HasConversion<int>().IsRequired();
+        b.Property(x => x.Status).HasConversion<int>().IsRequired();
+        b.Property(x => x.Details).HasMaxLength(ContentReport.MaxDetailsLength);
+        b.Property(x => x.CreatedAtUtc).IsRequired();
+        // One open report per user and post; a new report is allowed after an admin handles the previous one.
+        b.HasIndex(x => new { x.SharingContentId, x.ReporterUserId }).IsUnique()
+            .HasFilter($"\"Status\" = {(int)ContentReportStatus.Open}");
+        b.HasIndex(x => new { x.Status, x.CreatedAtUtc });
+        b.HasOne<SharingContent>().WithMany().HasForeignKey(x => x.SharingContentId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.ReporterUserId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.HandledByUserId).OnDelete(DeleteBehavior.Restrict);
+    }
+}

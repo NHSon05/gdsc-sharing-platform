@@ -29,7 +29,6 @@ public sealed class SharingContentService(SharingOperations op) : ISharingConten
         {
             "title" => source.OrderBy(x => x.Title),
             "oldest" => source.OrderBy(x => x.PublishedAtUtc ?? x.SubmittedAtUtc ?? x.CreatedAtUtc),
-            _ when admin && query.Status == SharingContentStatus.PendingReview => source.OrderBy(x => x.SubmittedAtUtc),
             _ => source.OrderByDescending(x => x.PublishedAtUtc ?? x.SubmittedAtUtc ?? x.CreatedAtUtc)
         };
         var items = await sorted.ThenBy(x => x.Id).Skip((query.Page - 1) * query.PageSize).Take(query.PageSize)
@@ -83,6 +82,8 @@ public sealed class SharingContentService(SharingOperations op) : ISharingConten
         await op.WriteAsync(async () =>
         {
             var content = await op.EditableContentAsync(id, version, ct);
+            if (content.PublishedAtUtc.HasValue && !string.Equals(content.Slug, request.Slug, StringComparison.Ordinal))
+                throw new ApplicationValidationException("slug", "The URL of a published article cannot change.");
             var owner = content.Authors.Single(x => x.AuthorRole == SharingAuthorRole.Owner);
             if (op.IsAdmin || owner.UserId == op.UserId) await SetAssociationsAsync(content, request, ct);
             else if (!content.Authors.Where(x => x.AuthorRole == SharingAuthorRole.Contributor).Select(x => x.UserId).ToHashSet().SetEquals(request.ContributorUserIds)
@@ -95,24 +96,20 @@ public sealed class SharingContentService(SharingOperations op) : ISharingConten
         }, ct);
         return await GetAsync(id, false, false, ct);
     }
-    public async Task<ContentResponse> TransitionAsync(Guid id, ContentAction action, long version, string? note, CancellationToken ct)
+    public async Task<ContentResponse> TransitionAsync(Guid id, ContentAction action, long version, CancellationToken ct)
     {
         await op.RequireReaderAsync(ct);
-        if (action is not (ContentAction.Submit or ContentAction.Withdraw)) await op.RequireAdminAsync(ct);
-        if (action == ContentAction.Reject) await op.ValidateAsync(new ReviewRequest(note!), ct);
+        if (action != ContentAction.Publish) await op.RequireAdminAsync(ct);
         await op.WriteAsync(async () =>
         {
             var content = await op.ContentAsync(id, ct);
-            if (action is ContentAction.Submit or ContentAction.Withdraw) op.RequireOwner(content);
+            if (action == ContentAction.Publish) op.RequireOwner(content);
             SharingOperations.CheckVersion(content.Version, version);
             SharingOperations.Transition(() =>
             {
                 switch (action)
                 {
-                    case ContentAction.Submit: content.Submit(op.UserId); break;
-                    case ContentAction.Withdraw: content.Withdraw(op.UserId); break;
-                    case ContentAction.Approve: content.Approve(op.UserId); break;
-                    case ContentAction.Reject: content.Reject(op.UserId, note!); break;
+                    case ContentAction.Publish: content.Publish(op.UserId); break;
                     case ContentAction.ReturnToDraft: content.ReturnToDraft(op.UserId); break;
                     case ContentAction.Archive: content.Archive(op.UserId); break;
                     default: throw new ApplicationValidationException("Unknown content action.");

@@ -10,12 +10,13 @@ import {
   ExternalLink,
   ChevronDown,
   ChevronUp,
-  Loader2,
 } from "lucide-react";
 import type { InterviewQuestionSummary } from "../types/learning.types";
 import { useInterviewQuestionDetailQuery } from "../hooks/use-interview-question-detail-query";
 import { QuestionAnswerView } from "./question-answer-view";
+import { Button } from "@/components/ui/button";
 import { useTranslation } from "@/core/i18n/i18n.context";
+import { LoadingState } from "@/components/ui/loading-state";
 
 export interface QuestionCardProps {
   item: InterviewQuestionSummary;
@@ -83,30 +84,32 @@ export function QuestionCard({
 
   return (
     <div
-      className={`group rounded-2xl border border-neutral-200/90 bg-white transition-all duration-200 hover:border-neutral-300 hover:shadow-2xs dark:border-zinc-800/90 dark:bg-[#0C0C0E] dark:hover:border-zinc-700 ${
-        isExpanded ? "ring-1 ring-neutral-200 dark:ring-zinc-800" : ""
+      className={`group @container/question rounded-2xl border border-neutral-200/90 bg-white hover:border-neutral-300 motion-safe:transition-colors dark:border-zinc-800/90 dark:bg-[#0C0C0E] dark:hover:border-zinc-700 ${
+        isExpanded ? "ring-border ring-1" : ""
       } ${className}`}
     >
       {/* Header Row */}
       <div
         onClick={handleToggleExpand}
-        className="flex cursor-pointer flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:px-6 sm:py-4.5"
+        className="flex cursor-pointer flex-col gap-3 p-4 @xl/question:flex-row @xl/question:items-center @xl/question:justify-between @xl/question:gap-6 @xl/question:px-6 @xl/question:py-4.5"
       >
         {/* Left: Index number + Question title + Copy icon */}
-        <div className="flex min-w-0 flex-1 items-baseline gap-3.5 sm:items-center">
-          <span className="shrink-0 font-mono text-sm font-bold text-neutral-400 dark:text-zinc-500">
+        <div className="flex min-w-0 flex-1 items-baseline gap-3.5 @xl/question:items-center">
+          <span className="text-muted-foreground shrink-0 font-mono text-sm font-bold">
             #{indexNumber}
           </span>
 
           <div className="flex min-w-0 flex-1 items-center gap-2">
-            <h3 className="text-sm font-bold leading-normal text-neutral-900 transition-colors group-hover:text-blue-600 dark:text-zinc-100 dark:group-hover:text-blue-400">
+            <h3 className="text-md text-foreground font-semibold wrap-anywhere group-hover:text-blue-700 motion-safe:transition-colors dark:group-hover:text-blue-400">
               {item.question}
             </h3>
 
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="icon-sm"
               onClick={handleCopy}
-              className="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-neutral-400 opacity-70 transition-all group-hover:opacity-100 hover:bg-neutral-100 hover:text-neutral-700 dark:text-zinc-500 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+              className="text-muted-foreground size-7"
               title={t("learning.copyQuestion")}
             >
               {copied ? (
@@ -114,20 +117,20 @@ export function QuestionCard({
               ) : (
                 <Copy className="size-3.5" />
               )}
-            </button>
+            </Button>
           </div>
         </div>
 
         {/* Right: Difficulty badge + Action icons matching screenshot */}
-        <div className="flex shrink-0 items-center gap-1.5 self-end sm:self-center">
+        <div className="flex max-w-full shrink-0 flex-wrap items-center justify-end gap-1.5 self-end @xl/question:self-center">
           {/* Level Badge */}
-          <div className="mr-1">
-            {renderLevelBadge(item.level)}
-          </div>
+          <div className="mr-1">{renderLevelBadge(item.level)}</div>
 
           {/* Bookmark Button */}
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon-sm"
             onClick={(e) => {
               e.stopPropagation();
               setBookmarked(!bookmarked);
@@ -135,7 +138,7 @@ export function QuestionCard({
             title={
               bookmarked ? t("learning.saved") : t("learning.saveQuestion")
             }
-            className="flex size-7.5 cursor-pointer items-center justify-center rounded-lg text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-700 dark:text-zinc-500 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+            className="text-muted-foreground"
           >
             <Bookmark
               className={`size-3.5 ${
@@ -144,66 +147,84 @@ export function QuestionCard({
                   : ""
               }`}
             />
-          </button>
+          </Button>
 
           {/* Practice / Quiz Cap Button */}
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon-sm"
             onClick={(e) => {
               e.stopPropagation();
               onOpenModal(item, indexNumber);
             }}
             title={t("learning.practiceQuiz")}
-            className="flex size-7.5 cursor-pointer items-center justify-center rounded-lg text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-700 dark:text-zinc-500 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+            className="text-muted-foreground"
           >
             <GraduationCap className="size-4" />
-          </button>
+          </Button>
 
           {/* Maximize Dialog Button */}
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon-sm"
             onClick={(e) => {
               e.stopPropagation();
               onOpenModal(item, indexNumber);
             }}
             title={t("learning.viewFullscreen")}
-            className="flex size-7.5 cursor-pointer items-center justify-center rounded-lg text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-700 dark:text-zinc-500 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+            className="text-muted-foreground"
           >
             <Maximize2 className="size-3.5" />
-          </button>
+          </Button>
 
           {/* External Link Button */}
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon-sm"
             onClick={(e) => {
               e.stopPropagation();
               onOpenModal(item, indexNumber);
             }}
             title={t("learning.questionDetail")}
-            className="flex size-7.5 cursor-pointer items-center justify-center rounded-lg text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-700 dark:text-zinc-500 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
+            className="text-muted-foreground"
           >
             <ExternalLink className="size-3.5" />
-          </button>
+          </Button>
 
           {/* Expand indicator arrow */}
-          <div className="flex size-7.5 items-center justify-center text-neutral-400 dark:text-zinc-500">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            aria-expanded={isExpanded}
+            aria-label={t("learning.toggleAnswer")}
+            className="text-muted-foreground"
+            onClick={(event) => {
+              event.stopPropagation();
+              handleToggleExpand();
+            }}
+          >
             {isExpanded ? (
               <ChevronUp className="size-4" />
             ) : (
               <ChevronDown className="size-4" />
             )}
-          </div>
+          </Button>
         </div>
       </div>
 
       {/* Accordion Expandable Answer Section */}
       {isExpanded && (
-        <div className="border-t border-neutral-100 bg-neutral-50/40 p-4.5 transition-all sm:px-6 sm:py-5 dark:border-zinc-800/80 dark:bg-zinc-950/40">
+        <div className="border-border bg-muted/60 border-t p-4.5 sm:px-6 sm:py-5">
           {isLoading ? (
-            <div className="flex min-h-24 items-center justify-center gap-2 text-neutral-500 dark:text-zinc-400">
-              <Loader2 className="text-brand size-4 animate-spin" />
-              <span className="text-xs">{t("learning.loadingAnswer")}</span>
-            </div>
+            <LoadingState
+              className="text-muted-foreground min-h-24 text-xs"
+              iconClassName="size-4"
+              label={t("learning.loadingAnswer")}
+            />
           ) : (
             <QuestionAnswerView answer={detailData?.data?.answer} />
           )}

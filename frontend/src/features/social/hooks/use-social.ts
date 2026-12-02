@@ -1,5 +1,6 @@
 "use client";
 import {
+  keepPreviousData,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -9,6 +10,8 @@ import { sharingKeys } from "@/features/sharing";
 import { socialApi } from "../api/social.api";
 import { socialKeys } from "../queries/social.keys";
 import type {
+  ContentReportReason,
+  ContentReportStatus,
   InteractionResponse,
   RsvpResponse,
   RsvpStatus,
@@ -127,6 +130,8 @@ export function useSaved() {
   return useInfiniteQuery({
     queryKey: socialKeys.saved(),
     initialPageParam: 1,
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
     queryFn: ({ pageParam, signal }) => socialApi.saved(pageParam, signal),
     getNextPageParam: (page) =>
       page.page * page.pageSize < page.totalCount ? page.page + 1 : undefined,
@@ -167,5 +172,40 @@ export function useRsvpMembers(id: string) {
     queryFn: ({ pageParam, signal }) =>
       socialApi.rsvpMembers(id, pageParam, signal),
     getNextPageParam: (page) => page.nextCursor ?? undefined,
+  });
+}
+
+export function useReportContent(contentId: string) {
+  return useMutation({
+    retry: false,
+    mutationFn: ({
+      reason,
+      details,
+    }: {
+      reason: ContentReportReason;
+      details?: string;
+    }) => socialApi.report(contentId, reason, details),
+  });
+}
+export function useAdminReports(status: ContentReportStatus, page: number) {
+  return useQuery({
+    queryKey: socialKeys.reportList(status, page),
+    queryFn: ({ signal }) => socialApi.adminReports(status, page, signal),
+    placeholderData: keepPreviousData,
+  });
+}
+export function useHandleReport() {
+  const cache = useQueryClient();
+  return useMutation({
+    retry: false,
+    mutationFn: ({
+      id,
+      status,
+    }: {
+      id: string;
+      status: Exclude<ContentReportStatus, "Open">;
+    }) => socialApi.handleReport(id, status),
+    onSettled: () =>
+      cache.invalidateQueries({ queryKey: socialKeys.reports() }),
   });
 }

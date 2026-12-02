@@ -8,6 +8,7 @@ using GdscSharingPlatform.Application;
 using GdscSharingPlatform.Infrastructure;
 using GdscSharingPlatform.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.Extensions.FileProviders;
 using GdscSharingPlatform.Api.Realtime;
 using GdscSharingPlatform.Application.Features.Sharing;
 
@@ -34,6 +35,8 @@ builder.Services.AddControllers()
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter<ContentCommentStatus>());
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter<ScheduleRsvpStatus>());
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter<NotificationType>());
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter<ContentReportReason>());
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter<ContentReportStatus>());
         options.JsonSerializerOptions.AllowTrailingCommas = true;
         options.JsonSerializerOptions.ReadCommentHandling = System.Text.Json.JsonCommentHandling.Skip;
     });
@@ -146,6 +149,16 @@ if (!app.Environment.IsDevelopment())
     app.UseHttpsRedirection();
 }
 
+var webRoot = app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot");
+var sharingImageDirectory = Directory.CreateDirectory(Path.Combine(webRoot, "uploads", "sharing"));
+var sharingImages = new PhysicalFileProvider(sharingImageDirectory.FullName);
+app.Lifetime.ApplicationStopped.Register(sharingImages.Dispose);
+app.UseStaticFiles(new StaticFileOptions
+{
+    RequestPath = SharingImageRules.UploadPath,
+    FileProvider = sharingImages,
+    OnPrepareResponse = context => context.Context.Response.Headers.XContentTypeOptions = "nosniff"
+});
 app.UseStaticFiles();
 
 app.UseAuthentication();

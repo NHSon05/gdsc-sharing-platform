@@ -1,20 +1,13 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  approveContentApi,
   archiveContentApi,
   createContentApi,
-  rejectContentApi,
+  publishContentApi,
   returnToDraftContentApi,
-  submitContentApi,
   updateContentApi,
-  withdrawContentApi,
 } from "../api/sharing-content.api";
 import { sharingKeys } from "../queries/sharing.keys";
-import type {
-  ContentRequest,
-  ContentResponse,
-  ReviewRequest,
-} from "../types/sharing.types";
+import type { ContentRequest, ContentResponse } from "../types/sharing.types";
 import type { ApiError } from "@/core/http/api-error";
 
 export function useCreateContentMutation() {
@@ -58,7 +51,7 @@ export function useUpdateContentMutation() {
   });
 }
 
-export function useSubmitContentMutation() {
+export function usePublishContentMutation() {
   const queryClient = useQueryClient();
 
   return useMutation<
@@ -66,53 +59,7 @@ export function useSubmitContentMutation() {
     ApiError,
     { id: string; version: number }
   >({
-    mutationFn: ({ id, version }) => submitContentApi(id, version),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: sharingKeys.contents.all() });
-    },
-  });
-}
-
-export function useWithdrawContentMutation() {
-  const queryClient = useQueryClient();
-
-  return useMutation<
-    ContentResponse,
-    ApiError,
-    { id: string; version: number }
-  >({
-    mutationFn: ({ id, version }) => withdrawContentApi(id, version),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: sharingKeys.contents.all() });
-    },
-  });
-}
-
-export function useApproveContentMutation() {
-  const queryClient = useQueryClient();
-
-  return useMutation<
-    ContentResponse,
-    ApiError,
-    { id: string; version: number }
-  >({
-    mutationFn: ({ id, version }) => approveContentApi(id, version),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: sharingKeys.contents.all() });
-    },
-  });
-}
-
-export function useRejectContentMutation() {
-  const queryClient = useQueryClient();
-
-  return useMutation<
-    ContentResponse,
-    ApiError,
-    { id: string; request: ReviewRequest; version: number }
-  >({
-    mutationFn: ({ id, request, version }) =>
-      rejectContentApi(id, request, version),
+    mutationFn: ({ id, version }) => publishContentApi(id, version),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: sharingKeys.contents.all() });
     },

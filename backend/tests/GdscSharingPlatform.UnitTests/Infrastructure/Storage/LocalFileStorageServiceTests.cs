@@ -1,4 +1,6 @@
 using GdscSharingPlatform.Application.Common.Exceptions;
+using GdscSharingPlatform.Application.Common.Interfaces;
+using GdscSharingPlatform.Application.Features.Sharing;
 using GdscSharingPlatform.Infrastructure.Storage;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.FileProviders;
@@ -89,6 +91,26 @@ public class LocalFileStorageServiceTests : IDisposable
 
         await _service.DeleteAvatarAsync(url);
         Assert.False(File.Exists(filePath));
+    }
+
+    [Fact]
+    public async Task SharingImages_UseGeneratedUrls_AndRequireMatchingImageType()
+    {
+        ISharingImageStorage storage = _service;
+        var bytes = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aegAAAABJRU5ErkJggg==");
+        using var image = new MemoryStream(bytes);
+        var url = await storage.SaveAsync(new FileUpload(image, "example.png", "image/png", bytes.Length), default);
+        Assert.True(SharingRules.ImageUrl(url));
+        Assert.EndsWith(".png", url);
+        Assert.Equal(bytes, await File.ReadAllBytesAsync(Path.Combine(_tempWebRoot, url.TrimStart('/'))));
+
+        using var mismatch = new MemoryStream(bytes);
+        await Assert.ThrowsAsync<UnsupportedMediaTypeException>(() =>
+            storage.SaveAsync(new FileUpload(mismatch, "example.jpg", "image/jpeg", bytes.Length), default));
+        using var oversized = new MemoryStream(new byte[SharingImageRules.MaxBytes + 1]);
+        await Assert.ThrowsAsync<PayloadTooLargeException>(() =>
+            storage.SaveAsync(new FileUpload(oversized, "large.png", "image/png", oversized.Length), default));
+        Assert.Single(Directory.GetFiles(Path.Combine(_tempWebRoot, "uploads", "sharing")));
     }
 
     private sealed class TestHostEnvironment : IWebHostEnvironment

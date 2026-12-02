@@ -97,3 +97,25 @@ public sealed class NotificationsController(INotificationService service) : Shar
     public async Task<ActionResult<UnreadNotificationCount>> ReadAll(CancellationToken ct)
     { await service.MarkAllReadAsync(ct); return Ok(await service.GetUnreadCountAsync(ct)); }
 }
+
+[Authorize(Policy = AuthPolicies.RequireActiveUser)]
+[Route("api/sharing/contents/{contentId:guid}/reports")]
+public sealed class ContentReportsController(IContentReportService service) : SharingApiController
+{
+    [HttpPost, EnableRateLimiting("social-comment")]
+    [ProducesResponseType(typeof(ContentReportResponse), 201)]
+    public async Task<ActionResult<ContentReportResponse>> Create(Guid contentId, CreateContentReportRequest request, CancellationToken ct)
+        => StatusCode(201, await service.CreateAsync(contentId, request, ct));
+}
+
+[Authorize(Roles = RoleNames.Admin, Policy = AuthPolicies.RequireActiveUser)]
+[Route("api/admin/sharing/reports")]
+public sealed class AdminContentReportsController(IContentReportService service) : SharingApiController
+{
+    [HttpGet]
+    public async Task<ActionResult<SharingPage<ContentReportResponse>>> List([FromQuery] ContentReportQuery query, CancellationToken ct)
+        => Ok(await service.ListAsync(query, ct));
+    [HttpPost("{reportId:guid}/handle"), EnableRateLimiting("social-edit")]
+    public async Task<ActionResult<ContentReportResponse>> Handle(Guid reportId, HandleContentReportRequest request, CancellationToken ct)
+        => Ok(await service.HandleAsync(reportId, request, ct));
+}

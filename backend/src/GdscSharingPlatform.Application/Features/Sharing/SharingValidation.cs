@@ -11,6 +11,8 @@ public static class SharingRules
         && Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https"
         && !string.IsNullOrEmpty(uri.Host) && string.IsNullOrEmpty(uri.UserInfo) && !value.Any(char.IsControl);
 
+    public static bool ImageUrl(string value) => HttpUrl(value) || SharingImageRules.IsUploadedUrl(value);
+
     public static bool CanRead(SharingContent content, Guid userId, bool admin) => admin
         || content.Status == SharingContentStatus.Published
         || content.Authors.Any(a => a.UserId == userId && (a.AuthorRole == SharingAuthorRole.Owner
@@ -55,7 +57,9 @@ public sealed class ContentRequestValidator : AbstractValidator<ContentRequest>
         RuleFor(x => x.Slug).NotEmpty().MaximumLength(200).Matches("^[a-z0-9]+(-[a-z0-9]+)*$");
         RuleFor(x => x.Summary).NotEmpty().MaximumLength(1000);
         RuleFor(x => x.BodyMarkdown).NotEmpty().MaximumLength(100_000);
-        RuleFor(x => x.CoverImageUrl).Must(x => x is null || SharingRules.HttpUrl(x));
+        RuleFor(x => x.CoverImageUrl).Must(x => x is null || SharingRules.ImageUrl(x));
+        RuleFor(x => x).Must(x => SharingImageRules.WithinArticleLimit(x.CoverImageUrl, x.BodyMarkdown))
+            .WithMessage($"Use up to {SharingImageRules.MaxImagesPerArticle} uploaded images per article, including the cover.");
         RuleFor(x => x.TagIds).NotNull().Must(ValidIds);
         RuleFor(x => x.ContributorUserIds).NotNull().Must(ValidIds);
     }
@@ -83,8 +87,6 @@ public sealed class TagRequestValidator : AbstractValidator<TagRequest>
 }
 public sealed class TagStatusRequestValidator : AbstractValidator<TagStatusRequest>
 { public TagStatusRequestValidator() => RuleFor(x => x.IsActive).NotNull(); }
-public sealed class ReviewRequestValidator : AbstractValidator<ReviewRequest>
-{ public ReviewRequestValidator() => RuleFor(x => x.ReviewNote).NotEmpty().MaximumLength(4000); }
 public sealed class CancelScheduleRequestValidator : AbstractValidator<CancelScheduleRequest>
 { public CancelScheduleRequestValidator() => RuleFor(x => x.Reason).NotEmpty().MaximumLength(4000); }
 public sealed class ReorderResourcesRequestValidator : AbstractValidator<ReorderResourcesRequest>
@@ -112,9 +114,13 @@ public sealed class AudienceRequestValidator : AbstractValidator<AudienceRequest
         RuleFor(x => x.AudienceScope).IsInEnum();
         RuleFor(x => x.GenerationIds).NotNull().Must(ContentRequestValidator.ValidIds);
         RuleFor(x => x.DepartmentIds).NotNull().Must(ContentRequestValidator.ValidIds);
-        RuleFor(x => x).Must(x => x.GenerationIds is not null && x.DepartmentIds is not null &&
-            (x.AudienceScope == AudienceScope.AllMembers ? x.GenerationIds.Count + x.DepartmentIds.Count == 0
-                : x.GenerationIds.Count + x.DepartmentIds.Count > 0)).WithMessage("Select at least one audience, or clear targets for AllMembers.");
+        RuleFor(x => x.ClubRoleIds).Must(x => x is null || ContentRequestValidator.ValidIds(x));
+        RuleFor(x => x).Must(x =>
+        {
+            if (x.GenerationIds is null || x.DepartmentIds is null) return false;
+            var count = x.GenerationIds.Count + x.DepartmentIds.Count + (x.ClubRoleIds?.Count ?? 0);
+            return x.AudienceScope == AudienceScope.AllMembers ? count == 0 : count > 0;
+        }).WithMessage("Select at least one audience, or clear targets for AllMembers.");
     }
 }
 public sealed class ScheduleRequestValidator : AbstractValidator<ScheduleRequest>
@@ -132,7 +138,14 @@ public sealed class ScheduleRequestValidator : AbstractValidator<ScheduleRequest
         RuleFor(x => x.MeetingUrl).NotEmpty().When(x => x.DeliveryMode is DeliveryMode.Online or DeliveryMode.Hybrid);
         RuleFor(x => new PresentersRequest(x.Presenters)).SetValidator(new PresentersRequestValidator());
         RuleFor(x => new ScheduleContentsRequest(x.ContentIds)).SetValidator(new ScheduleContentsRequestValidator());
-        RuleFor(x => new AudienceRequest(x.AudienceScope, x.GenerationIds, x.DepartmentIds)).SetValidator(new AudienceRequestValidator());
+        RuleFor(x => new AudienceRequest(x.AudienceScope, x.GenerationIds, x.DepartmentIds, x.ClubRoleIds))
+            .SetValidator(new AudienceRequestValidator());
+        When(x => x.Details is not null, () =>
+        {
+            RuleFor(x => x.Details!.CoverImageUrl).Must(x => x is null || SharingRules.ImageUrl(x));
+            RuleFor(x => x.Details!.ResourceUrl).Must(x => x is null || SharingRules.HttpUrl(x));
+            RuleFor(x => x.Details!.RegistrationUrl).Must(x => x is null || SharingRules.HttpUrl(x));
+        });
     }
 }
 public sealed class ContentQueryValidator : AbstractValidator<ContentQuery>
@@ -204,5 +217,31 @@ public sealed class NotificationQueryValidator : AbstractValidator<NotificationQ
         RuleFor(x => x.Cursor).MaximumLength(512);
         RuleFor(x => x.PageSize).InclusiveBetween(1, 100);
         RuleFor(x => x.Type).IsInEnum();
+    }
+}
+
+public sealed class CreateContentReportRequestValidator : AbstractValidator<CreateContentReportRequest>
+{
+    public CreateContentReportRequestValidator()
+    {
+        RuleFor(x => x.Reason).IsInEnum();
+        RuleFor(x => x.Details).MaximumLength(ContentReport.MaxDetailsLength);
+        RuleFor(x => x.Details).NotEmpty().When(x => x.Reason == ContentReportReason.Other)
+            .WithMessage("Describe the problem when the reason is Other.");
+    }
+}
+public sealed class HandleContentReportRequestValidator : AbstractValidator<HandleContentReportRequest>
+{
+    public HandleContentReportRequestValidator() => RuleFor(x => x.Status)
+        .Must(x => x is ContentReportStatus.Resolved or ContentReportStatus.Dismissed)
+        .WithMessage("Status must be Resolved or Dismissed.");
+}
+public sealed class ContentReportQueryValidator : AbstractValidator<ContentReportQuery>
+{
+    public ContentReportQueryValidator()
+    {
+        RuleFor(x => x.Status).IsInEnum();
+        RuleFor(x => x.Page).InclusiveBetween(1, 100_000);
+        RuleFor(x => x.PageSize).InclusiveBetween(1, 100);
     }
 }

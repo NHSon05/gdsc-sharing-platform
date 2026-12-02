@@ -32,6 +32,8 @@ export function useInfiniteContentsQuery(
         signal
       ),
     initialPageParam: 1,
+    refetchInterval: 60_000,
+    refetchIntervalInBackground: false,
     getNextPageParam: (lastPage) => {
       const totalPages = Math.ceil(lastPage.totalCount / lastPage.pageSize);
       return lastPage.page < totalPages ? lastPage.page + 1 : undefined;

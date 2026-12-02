@@ -102,3 +102,38 @@ export interface UpdateUserStatusRequest {
 export interface UpdateUserSystemRolesRequest {
   roles: string[];
 }
+
+/* Member directory: GET /api/v1/member-directory */
+export const memberDirectoryRoles = ["Lead", "SubLead", "Member"] as const;
+export type MemberDirectoryRole = (typeof memberDirectoryRoles)[number];
+
+export interface MemberDirectoryQuery {
+  generation?: number;
+  role?: MemberDirectoryRole;
+  department?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface MemberDirectoryPosition {
+  department: { id: string; code: string; name: string; slug: string };
+  role: MemberDirectoryRole;
+  groupDepartment: { code: string; name: string; slug: string };
+}
+
+export interface MemberDirectoryMember {
+  id: string;
+  displayName: string;
+  avatarUrl: string | null;
+  memberships: {
+    generation: { id: string; number: number; name: string };
+    positions: MemberDirectoryPosition[];
+  }[];
+}
+
+export interface MemberDirectoryPage {
+  items: MemberDirectoryMember[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+}

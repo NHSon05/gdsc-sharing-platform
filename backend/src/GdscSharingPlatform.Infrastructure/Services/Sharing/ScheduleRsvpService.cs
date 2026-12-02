@@ -70,10 +70,9 @@ public sealed class ScheduleRsvpService(SharingOperations op, SocialOperations s
         var schedule = await RequireScheduleAsync(scheduleId, false, ct);
         var counts = await CountsAsync(scheduleId, ct);
         // Current audience, excluding inactive/deleted users. Presenter/admin exceptions are not the audience denominator.
+        var targetedUserIds = op.TargetedScheduleMemberIds(scheduleId);
         var noResponse = await op.Db.Users.CountAsync(u => u.Status == UserStatus.Active && !u.IsDeleted
-            && (schedule.AudienceScope == AudienceScope.AllMembers || op.Db.ClubMemberships.Any(m => m.UserId == u.Id && m.IsActive
-                && (op.Db.SharingScheduleAudienceGenerations.Any(a => a.SharingScheduleId == scheduleId && a.ClubGenerationId == m.GenerationId)
-                    || m.DepartmentMemberships.Any(d => d.IsActive && op.Db.SharingScheduleAudienceDepartments.Any(a => a.SharingScheduleId == scheduleId && a.DepartmentId == d.DepartmentId)))))
+            && (schedule.AudienceScope == AudienceScope.AllMembers || targetedUserIds.Contains(u.Id))
             && !op.Db.ScheduleRsvps.Any(r => r.SharingScheduleId == scheduleId && r.UserId == u.Id), ct);
         return new(scheduleId, counts.GetValueOrDefault(ScheduleRsvpStatus.Going), counts.GetValueOrDefault(ScheduleRsvpStatus.Maybe), counts.GetValueOrDefault(ScheduleRsvpStatus.NotGoing), noResponse);
     }
@@ -82,10 +81,8 @@ public sealed class ScheduleRsvpService(SharingOperations op, SocialOperations s
         var schedule = await op.Db.SharingSchedules.SingleOrDefaultAsync(x => x.Id == id, ct) ?? throw new NotFoundException("Schedule", id);
         var uid = op.UserId;
         var presenter = await op.Db.SharingSchedulePresenters.AnyAsync(x => x.SharingScheduleId == id && x.UserId == uid, ct);
-        var audience = schedule.Status != SharingScheduleStatus.Draft && (schedule.AudienceScope == AudienceScope.AllMembers
-            || await op.Db.ClubMemberships.AnyAsync(m => m.UserId == uid && m.IsActive
-                && (op.Db.SharingScheduleAudienceGenerations.Any(a => a.SharingScheduleId == id && a.ClubGenerationId == m.GenerationId)
-                    || m.DepartmentMemberships.Any(d => d.IsActive && op.Db.SharingScheduleAudienceDepartments.Any(a => a.SharingScheduleId == id && a.DepartmentId == d.DepartmentId))), ct));
+        var audience = schedule.Status != SharingScheduleStatus.Draft &&
+            await op.AudienceSchedules(uid).AnyAsync(x => x.Id == id, ct);
         SocialInteractionAuthorization.RequireScheduleAudience(audience, presenter, op.IsAdmin);
         if (mutable && (schedule.Status != SharingScheduleStatus.Scheduled || schedule.StartsAtUtc <= clock.GetUtcNow()))
             throw new ConflictException("RSVP is closed for this schedule.");

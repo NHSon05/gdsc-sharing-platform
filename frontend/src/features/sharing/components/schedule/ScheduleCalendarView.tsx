@@ -49,7 +49,7 @@ export function ScheduleCalendarView({
       if (item.deliveryMode === "Online") color = "cyan";
       if (item.deliveryMode === "Hybrid") color = "purple";
       if (item.status === "Cancelled") color = "rose";
-      if (item.status === "InProgress" || isLive) color = "amber";
+      if (item.status === "Ongoing" || isLive) color = "amber";
 
       return {
         id: item.id,

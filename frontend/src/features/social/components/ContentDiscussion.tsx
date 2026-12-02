@@ -16,7 +16,7 @@ import { useInteraction } from "../hooks/use-social";
 import { socialKeys } from "../queries/social.keys";
 import { CommentPanel } from "./CommentPanel";
 import { SocialError } from "./SocialFeedback";
-import { useRealtimeGroup } from "../realtime/RealtimeProvider";
+import { LoadingState } from "@/components/ui/loading-state";
 
 function DiscussionBody({
   content,
@@ -33,10 +33,11 @@ function DiscussionBody({
       </p>
 
       {detail.isPending && (
-        <div className="flex items-center gap-2 py-4 text-xs text-neutral-400">
-          <Loader2 className="text-brand size-4 animate-spin" />
-          <span>Loading article…</span>
-        </div>
+        <LoadingState
+          className="min-h-0 justify-start py-4 text-xs"
+          iconClassName="size-4"
+          label="Loading article…"
+        />
       )}
 
       <SocialError error={detail.error} retry={() => void detail.refetch()} />
@@ -79,9 +80,6 @@ export function ContentDiscussion({
   const saving =
     useIsMutating({ mutationKey: socialKeys.interaction(content.id, "save") }) >
     0;
-
-  // Only join the realtime group when the user actually opens the comments dialog!
-  useRealtimeGroup("Content", content.id, open);
 
   useEffect(() => {
     if (!followHash) return;

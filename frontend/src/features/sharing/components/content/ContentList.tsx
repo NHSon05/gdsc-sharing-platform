@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { EmptyState } from "@/components/ui/empty-state";
 import { ContentCard } from "./ContentCard";
 import type { ContentSummary } from "../../types/sharing.types";
 import { useTranslation } from "@/core/i18n/i18n.context";
@@ -68,17 +69,12 @@ export function ContentList({
 
   if (items.length === 0) {
     return (
-      <div className="flex min-h-80 flex-col items-center justify-center rounded-2xl border border-dashed border-neutral-200 bg-neutral-50/50 p-8 text-center dark:border-zinc-800 dark:bg-zinc-900/30">
-        <div className="flex size-14 items-center justify-center rounded-2xl bg-neutral-100 text-neutral-400 dark:bg-zinc-800 dark:text-zinc-500">
-          <BookOpen className="size-7" />
-        </div>
-        <h3 className="mt-4 text-base font-bold text-neutral-900 dark:text-white">
-          {emptyTitle || t("sharing.emptyContents")}
-        </h3>
-        <p className="mt-1 max-w-sm text-xs text-neutral-500 dark:text-zinc-400">
-          {emptyDescription || t("sharing.emptyContentsDesc")}
-        </p>
-      </div>
+      <EmptyState
+        className="border-border bg-card min-h-80 justify-center rounded-2xl border border-dashed p-8"
+        title={emptyTitle || t("sharing.emptyContents")}
+        description={emptyDescription || t("sharing.emptyContentsDesc")}
+        icon={<BookOpen className="size-6" />}
+      />
     );
   }
 

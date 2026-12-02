@@ -6,18 +6,26 @@ export type SharingContentStatus =
   "Draft" | "PendingReview" | "Published" | "Rejected" | "Archived";
 
 export type SharingScheduleStatus =
-  "Draft" | "Scheduled" | "InProgress" | "Completed" | "Cancelled";
+  "Draft" | "Scheduled" | "Ongoing" | "Completed" | "Cancelled";
 
 export type SharingAuthorRole = "Owner" | "Contributor";
 
-export type SharingType =
-  "Workshop" | "TechTalk" | "PanelDiscussion" | "InternalSharing";
+export const sharingTypes = [
+  "TechTalk",
+  "Workshop",
+  "StudyGroup",
+  "InternalTraining",
+  "Other",
+  "Sharing",
+  "Event",
+] as const;
+export type SharingType = (typeof sharingTypes)[number];
 
 export type DeliveryMode = "Offline" | "Online" | "Hybrid";
 
 export type AudienceScope = "AllMembers" | "SelectedAudience";
 
-export type PresenterRole = "Host" | "Speaker" | "Facilitator" | "Support";
+export type PresenterRole = "Host" | "Speaker" | "Facilitator" | "CoSpeaker";
 
 export type ResourceType =
   "Link" | "Document" | "Slide" | "CodeSample" | "Recording";
@@ -131,6 +139,10 @@ export interface ScheduleResponse {
   contents: ContentReference[];
   generationIds: string[];
   departmentIds: string[];
+  clubRoleIds?: string[];
+  coverImageUrl?: string | null;
+  resourceUrl?: string | null;
+  registrationUrl?: string | null;
 }
 
 export interface SharingPage<T> {
@@ -152,10 +164,6 @@ export interface ContentRequest {
   tagIds: string[];
   contributorUserIds: string[];
   coverImageUrl?: string | null;
-}
-
-export interface ReviewRequest {
-  reviewNote: string;
 }
 
 export interface CancelScheduleRequest {
@@ -201,23 +209,26 @@ export interface AudienceRequest {
   audienceScope: AudienceScope;
   generationIds: string[];
   departmentIds: string[];
+  clubRoleIds?: string[];
 }
 
-export interface ScheduleRequest {
+export interface ScheduleRequest extends AudienceRequest {
   title: string;
   sharingType: SharingType;
   deliveryMode: DeliveryMode;
   startsAtLocal: string; // ISO format string: YYYY-MM-DDTHH:mm:ss without timezone offset
   endsAtLocal: string;
   timeZoneId: string; // e.g. "Asia/Ho_Chi_Minh"
-  audienceScope: AudienceScope;
   presenters: PresenterRequest[];
   contentIds: string[];
-  generationIds: string[];
-  departmentIds: string[];
   description?: string | null;
   location?: string | null;
   meetingUrl?: string | null;
+  details?: {
+    coverImageUrl?: string | null;
+    resourceUrl?: string | null;
+    registrationUrl?: string | null;
+  };
 }
 
 /* ==========================================================================

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Building2, Loader2, AlertCircle, Check } from "lucide-react";
+import { Building2, AlertCircle, Check } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -208,13 +208,8 @@ function DepartmentCrudForm({
             variant="brand"
             size="md"
             disabled={isPending}
-            leftIcon={
-              isPending ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <Check className="size-4" />
-              )
-            }
+            loading={isPending}
+            leftIcon={<Check className="size-4" />}
           >
             {isPending ? "Đang lưu..." : t("memberManagement.save")}
           </Button>

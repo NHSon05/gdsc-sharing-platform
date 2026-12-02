@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -18,42 +18,58 @@ import {
   useUpdateAdminScheduleMutation,
 } from "../../hooks/use-schedule-mutations";
 import { useContentsQuery } from "../../hooks/use-contents-query";
+import { useComposerImages } from "../../hooks/use-composer-images";
+import { CoverImageField } from "../common/CoverImageField";
+import {
+  ScheduleAudienceFields,
+  scheduleAudienceRequest,
+} from "./ScheduleAudienceFields";
+import { sharingTypes } from "../../types/sharing.types";
 import type {
   ScheduleRequest,
   ScheduleResponse,
   SharingType,
   DeliveryMode,
-  AudienceScope,
+  AudienceRequest,
 } from "../../types/sharing.types";
-import { AlertCircle, Loader2 } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 
 interface ScheduleFormDialogProps {
   isOpen: boolean;
   onClose: () => void;
   initialData?: ScheduleResponse | null;
+  initialType?: SharingType;
   isAdmin?: boolean;
   onSuccess?: (schedule: ScheduleResponse) => void;
 }
-
-const SHARING_TYPES: SharingType[] = [
-  "Workshop",
-  "TechTalk",
-  "PanelDiscussion",
-  "InternalSharing",
-];
 
 const DELIVERY_MODES: DeliveryMode[] = ["Offline", "Online", "Hybrid"];
 
 function getDefaultDates(initialData?: ScheduleResponse | null) {
   if (initialData) {
-    const start = new Date(initialData.startsAtUtc);
-    const end = new Date(initialData.endsAtUtc);
-    return {
-      startDate: start.toISOString().split("T")[0],
-      startTime: start.toTimeString().slice(0, 5),
-      endDate: end.toISOString().split("T")[0],
-      endTime: end.toTimeString().slice(0, 5),
+    const formatter = new Intl.DateTimeFormat("en", {
+      timeZone: initialData.timeZoneId,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    });
+    const dateAndTime = (iso: string) => {
+      const parts = Object.fromEntries(
+        formatter
+          .formatToParts(new Date(iso))
+          .map(({ type, value }) => [type, value])
+      );
+      return [
+        `${parts.year}-${parts.month}-${parts.day}`,
+        `${parts.hour}:${parts.minute}`,
+      ];
     };
+    const [startDate, startTime] = dateAndTime(initialData.startsAtUtc);
+    const [endDate, endTime] = dateAndTime(initialData.endsAtUtc);
+    return { startDate, startTime, endDate, endTime };
   }
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
@@ -68,16 +84,20 @@ function getDefaultDates(initialData?: ScheduleResponse | null) {
 
 interface ScheduleFormInnerProps {
   initialData?: ScheduleResponse | null;
+  initialType?: SharingType;
   isAdmin?: boolean;
   onClose: () => void;
+  onBusyChange: (busy: boolean) => void;
   onSuccess?: (schedule: ScheduleResponse) => void;
 }
 
 function ScheduleFormInner({
   initialData,
+  initialType,
   isAdmin = false,
   onClose,
   onSuccess,
+  onBusyChange,
 }: ScheduleFormInnerProps) {
   const { t } = useTranslation();
 
@@ -97,7 +117,7 @@ function ScheduleFormInner({
     initialData?.description ?? ""
   );
   const [sharingType, setSharingType] = useState<SharingType>(
-    initialData?.sharingType ?? "TechTalk"
+    initialData?.sharingType ?? initialType ?? "TechTalk"
   );
   const [deliveryMode, setDeliveryMode] = useState<DeliveryMode>(
     initialData?.deliveryMode ?? "Offline"
@@ -113,8 +133,21 @@ function ScheduleFormInner({
     initialData?.location ?? "Phòng Lab GDSC"
   );
   const [meetingUrl, setMeetingUrl] = useState(initialData?.meetingUrl ?? "");
-  const [audienceScope, setAudienceScope] = useState<AudienceScope>(
-    initialData?.audienceScope ?? "AllMembers"
+  const [audience, setAudience] = useState<AudienceRequest>({
+    audienceScope: initialData?.audienceScope ?? "AllMembers",
+    generationIds: initialData?.generationIds ?? [],
+    departmentIds: initialData?.departmentIds ?? [],
+    clubRoleIds: initialData?.clubRoleIds ?? [],
+  });
+  const images = useComposerImages();
+  const savingRef = useRef(false);
+  const [preparing, setPreparing] = useState(false);
+  const [cover, setCover] = useState(initialData?.coverImageUrl ?? "");
+  const [resourceUrl, setResourceUrl] = useState(
+    initialData?.resourceUrl ?? ""
+  );
+  const [registrationUrl, setRegistrationUrl] = useState(
+    initialData?.registrationUrl ?? ""
   );
   const [selectedContentIds, setSelectedContentIds] = useState<string[]>(
     initialData?.contents?.map((c) => c.id) ?? []
@@ -124,6 +157,7 @@ function ScheduleFormInner({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (savingRef.current) return;
     setErrorMessage(null);
 
     if (!title.trim()) {
@@ -138,24 +172,45 @@ function ScheduleFormInner({
     const startsAtLocal = `${startsAtDate}T${startsAtTime}:00`;
     const endsAtLocal = `${endsAtDate}T${endsAtTime}:00`;
 
-    const payload: ScheduleRequest = {
-      title: title.trim(),
-      description: description.trim() || null,
-      sharingType,
-      deliveryMode,
-      startsAtLocal,
-      endsAtLocal,
-      timeZoneId,
-      audienceScope,
-      presenters: [],
-      contentIds: selectedContentIds,
-      generationIds: [],
-      departmentIds: [],
-      location: deliveryMode === "Online" ? null : location.trim() || null,
-      meetingUrl: deliveryMode === "Offline" ? null : meetingUrl.trim() || null,
-    };
-
+    if (
+      audience.audienceScope === "SelectedAudience" &&
+      !audience.departmentIds.length &&
+      !audience.generationIds.length &&
+      !audience.clubRoleIds?.length
+    ) {
+      setErrorMessage(t("sharing.composer.chooseAudience"));
+      return;
+    }
+    savingRef.current = true;
+    setPreparing(true);
+    onBusyChange(true);
     try {
+      const { coverImageUrl } = await images.resolve(cover);
+      const payload: ScheduleRequest = {
+        ...scheduleAudienceRequest(audience),
+        title: title.trim(),
+        description: description.trim() || null,
+        sharingType,
+        deliveryMode,
+        startsAtLocal,
+        endsAtLocal,
+        timeZoneId,
+        presenters:
+          initialData?.presenters.map(({ userId, role, sortOrder }) => ({
+            userId,
+            role,
+            sortOrder,
+          })) ?? [],
+        contentIds: selectedContentIds,
+        location: deliveryMode === "Online" ? null : location.trim() || null,
+        meetingUrl:
+          deliveryMode === "Offline" ? null : meetingUrl.trim() || null,
+        details: {
+          coverImageUrl,
+          resourceUrl: resourceUrl.trim() || null,
+          registrationUrl: registrationUrl.trim() || null,
+        },
+      };
       if (isEditing && initialData) {
         let result: ScheduleResponse;
         if (isAdmin) {
@@ -196,10 +251,15 @@ function ScheduleFormInner({
           apiErr?.message || "An error occurred while saving the schedule."
         );
       }
+    } finally {
+      savingRef.current = false;
+      setPreparing(false);
+      onBusyChange(false);
     }
   };
 
   const isPending =
+    preparing ||
     createMemberMutation.isPending ||
     updateMemberMutation.isPending ||
     createAdminMutation.isPending ||
@@ -259,7 +319,7 @@ function ScheduleFormInner({
               onChange={(e) => setSharingType(e.target.value as SharingType)}
               className="h-10 w-full rounded-xl border border-neutral-200 bg-white px-3 text-sm font-medium text-neutral-700 shadow-2xs focus:border-neutral-400 focus:outline-hidden dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300"
             >
-              {SHARING_TYPES.map((type) => (
+              {sharingTypes.map((type) => (
                 <option key={type} value={type}>
                   {type}
                 </option>
@@ -379,22 +439,45 @@ function ScheduleFormInner({
           </div>
         </div>
 
-        {/* Audience Scope */}
-        <div>
-          <label className="mb-1 block text-xs font-semibold text-neutral-700 dark:text-zinc-300">
-            {t("sharing.audience")}
-          </label>
-          <select
-            value={audienceScope}
-            onChange={(e) => setAudienceScope(e.target.value as AudienceScope)}
-            className="h-10 w-full rounded-xl border border-neutral-200 bg-white px-3 text-sm font-medium text-neutral-700 shadow-2xs focus:border-neutral-400 focus:outline-hidden dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300"
-          >
-            <option value="AllMembers">{t("sharing.allMembers")}</option>
-            <option value="SelectedAudience">
-              {t("sharing.selectedAudience")}
-            </option>
-          </select>
-        </div>
+        <ScheduleAudienceFields value={audience} onChange={setAudience} />
+        {audience.audienceScope === "SelectedAudience" &&
+          audience.generationIds.length > 0 && (
+            <p className="text-muted-foreground text-xs">
+              {t("sharing.composer.audienceGenerations")} (
+              {audience.generationIds.length})
+            </p>
+          )}
+        <CoverImageField
+          value={cover}
+          onImage={(file) => {
+            try {
+              setCover(images.stage(file));
+              setErrorMessage(null);
+            } catch (failure) {
+              if (failure instanceof Error) setErrorMessage(failure.message);
+            }
+          }}
+          onRemove={() => setCover("")}
+        />
+        {(sharingType !== "Event" || resourceUrl) && (
+          <TextField
+            type="url"
+            label={t("sharing.composer.resourceLink")}
+            value={resourceUrl}
+            onChange={(event) => setResourceUrl(event.target.value)}
+            maxLength={2048}
+            required={sharingType === "Sharing"}
+          />
+        )}
+        {(sharingType === "Event" || registrationUrl) && (
+          <TextField
+            type="url"
+            label={t("sharing.composer.registrationLink")}
+            value={registrationUrl}
+            onChange={(event) => setRegistrationUrl(event.target.value)}
+            maxLength={2048}
+          />
+        )}
 
         {/* Linked Content Selection */}
         {contents.length > 0 && (
@@ -435,8 +518,7 @@ function ScheduleFormInner({
           >
             Cancel
           </Button>
-          <Button type="submit" variant="brand" disabled={isPending}>
-            {isPending && <Loader2 className="mr-2 size-4 animate-spin" />}
+          <Button type="submit" variant="brand" loading={isPending}>
             {isEditing ? "Save Changes" : "Create Schedule"}
           </Button>
         </DialogFooter>
@@ -449,18 +531,30 @@ export function ScheduleFormDialog({
   isOpen,
   onClose,
   initialData,
+  initialType,
   isAdmin = false,
   onSuccess,
 }: ScheduleFormDialogProps) {
+  const [saving, setSaving] = useState(false);
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto p-6">
+    <Dialog
+      open={isOpen}
+      onOpenChange={(open) => {
+        if (!open && !saving) onClose();
+      }}
+    >
+      <DialogContent
+        showCloseButton={!saving}
+        className="max-h-[90vh] max-w-2xl overflow-y-auto p-6"
+      >
         {isOpen && (
           <ScheduleFormInner
             key={initialData?.id ?? "new-schedule"}
             initialData={initialData}
+            initialType={initialType}
             isAdmin={isAdmin}
             onClose={onClose}
+            onBusyChange={setSaving}
             onSuccess={onSuccess}
           />
         )}

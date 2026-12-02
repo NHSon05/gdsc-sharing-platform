@@ -60,7 +60,8 @@ export type NotificationType =
   | "ContentCommented"
   | "CommentReplied"
   | "ScheduleUpdated"
-  | "ScheduleCancelled";
+  | "ScheduleCancelled"
+  | "ContentReported";
 export interface NotificationResponse {
   id: string;
   type: NotificationType;
@@ -75,4 +76,29 @@ export interface NotificationResponse {
 }
 export interface UnreadCount {
   count: number;
+}
+
+export const contentReportReasons = [
+  "Spam",
+  "Inappropriate",
+  "Misinformation",
+  "Copyright",
+  "Other",
+] as const;
+export type ContentReportReason = (typeof contentReportReasons)[number];
+export type ContentReportStatus = "Open" | "Resolved" | "Dismissed";
+export interface ContentReportResponse {
+  id: string;
+  contentId: string;
+  contentTitle: string;
+  contentSlug: string;
+  contentStatus: string;
+  reporterUserId: string;
+  reporterName: string;
+  reason: ContentReportReason;
+  details: string | null;
+  status: ContentReportStatus;
+  createdAtUtc: string;
+  handledAtUtc: string | null;
+  handledByUserId: string | null;
 }

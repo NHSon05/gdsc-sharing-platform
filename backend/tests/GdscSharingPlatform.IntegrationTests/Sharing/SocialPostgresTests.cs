@@ -15,7 +15,7 @@ public sealed partial class SharingPostgresTests
         await using var db = Context();
         var author = new ApplicationUser { Id = Guid.NewGuid(), FullName = "Author" };
         var content = new SharingContent("Title", "social", "Summary", "Body", author.Id);
-        content.Submit(author.Id); content.Approve(_uid);
+        content.Publish(author.Id);
         db.AddRange(author, content); await db.SaveChangesAsync();
         return content.Id;
     }

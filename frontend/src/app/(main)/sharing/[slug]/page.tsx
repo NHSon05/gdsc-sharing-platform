@@ -10,7 +10,12 @@ import {
   ResourceList,
   StatusBadge,
 } from "@/features/sharing";
-import { ContentDiscussion, CommentPanel } from "@/features/social";
+import {
+  ContentDiscussion,
+  CommentPanel,
+  ReportContentButton,
+} from "@/features/social";
+import { useSessionStore } from "@/core/session/session.store";
 import { useTranslation } from "@/core/i18n/i18n.context";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -20,9 +25,9 @@ import {
   Calendar,
   BookOpen,
   FileText,
-  Loader2,
   CalendarDays,
 } from "lucide-react";
+import { LoadingState } from "@/components/ui/loading-state";
 
 function getCommentHash() {
   if (typeof window === "undefined") return undefined;
@@ -37,19 +42,20 @@ function subscribeHash(callback: () => void) {
 
 export default function ContentDetailPage() {
   const { t } = useTranslation();
+  const currentUserId = useSessionStore((state) => state.user?.id);
   const router = useRouter();
   const params = useParams();
   const slug = (params?.slug as string) || "";
-  const targetId = React.useSyncExternalStore(subscribeHash, getCommentHash, () => undefined);
+  const targetId = React.useSyncExternalStore(
+    subscribeHash,
+    getCommentHash,
+    () => undefined
+  );
 
   const { data: detail, isLoading, isError } = useContentBySlugQuery(slug);
 
   if (isLoading) {
-    return (
-      <div className="flex min-h-[70vh] items-center justify-center">
-        <Loader2 className="size-8 animate-spin text-neutral-400" />
-      </div>
-    );
+    return <LoadingState className="min-h-[70vh]" />;
   }
 
   if (isError || !detail) {
@@ -199,6 +205,10 @@ export default function ContentDetailPage() {
       {/* Article Interaction & Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-neutral-200/80 bg-white p-4 px-6 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900/60">
         <ContentDiscussion content={content} followHash />
+        {content.status === "Published" &&
+          !authors.some((author) => author.userId === currentUserId) && (
+            <ReportContentButton contentId={content.id} />
+          )}
       </div>
 
       {/* Attachments and Resources Section */}

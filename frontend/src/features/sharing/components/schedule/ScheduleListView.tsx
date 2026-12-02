@@ -8,15 +8,17 @@ import { useTranslation } from "@/core/i18n/i18n.context";
 import {
   Calendar as CalendarIcon,
   CalendarDays,
-  Loader2,
   Plus,
   Search,
   X,
   RotateCcw,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import { useCurrentTime } from "../../hooks/use-schedule-realtime";
+import { LoadingState } from "@/components/ui/loading-state";
 
 interface ScheduleListViewProps {
   schedules: ScheduleResponse[];
@@ -157,14 +159,14 @@ export function ScheduleListView({
   return (
     <div
       className={cn(
-        "flex w-full flex-col gap-6 rounded-2xl border border-neutral-200/80 bg-white p-6 font-sans shadow-sm transition-colors lg:flex-row dark:border-zinc-800/80 dark:bg-[#0C0C0E]",
+        "grid w-full grid-cols-1 gap-4 rounded-2xl border border-neutral-200/80 bg-white p-4 font-sans shadow-sm transition-colors @min-[31rem]/schedule:grid-cols-[clamp(11.5rem,30cqw,18rem)_minmax(0,1fr)] @2xl/schedule:gap-6 @2xl/schedule:p-6 dark:border-zinc-800/80 dark:bg-[#0C0C0E]",
         className
       )}
     >
       {/* ====================================================================
           LEFT SIDEBAR: Add Event + Mini Calendar + Filter Checkboxes
           ==================================================================== */}
-      <div className="w-full shrink-0 space-y-6 lg:w-72">
+      <div className="min-w-0 space-y-6">
         {/* + Add event Button with Brand Color */}
         {onAddSchedule && (
           <button
@@ -200,9 +202,9 @@ export function ScheduleListView({
       {/* ====================================================================
           RIGHT MAIN AREA: Header + Search/Filters + Horizontal List Cards
           ==================================================================== */}
-      <div className="flex min-w-0 flex-1 flex-col space-y-6">
+      <div className="@container/session-list flex min-w-0 flex-col space-y-6">
         {/* Top Control Header Bar */}
-        <div className="flex flex-col gap-4 border-b border-neutral-200/80 pb-5 sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800/80">
+        <div className="flex flex-col gap-4 border-b border-neutral-200/80 pb-5 @2xl/schedule:flex-row @2xl/schedule:flex-wrap @2xl/schedule:items-center @2xl/schedule:justify-between dark:border-zinc-800/80">
           {/* Left Title & Status */}
           <div className="flex flex-wrap items-center gap-3">
             <h2 className="text-xl font-bold tracking-tight text-neutral-900 sm:text-2xl dark:text-white">
@@ -234,9 +236,9 @@ export function ScheduleListView({
         </div>
 
         {/* Search & Quick Status Filter Bar */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 @2xl/schedule:flex-row @2xl/schedule:flex-wrap @2xl/schedule:items-center @2xl/schedule:justify-between">
           {/* Search Input */}
-          <div className="relative max-w-md flex-1">
+          <div className="relative max-w-md min-w-0 flex-1">
             <Search className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-neutral-400" />
             <input
               type="text"
@@ -257,7 +259,7 @@ export function ScheduleListView({
           </div>
 
           {/* Quick Filter Tabs: All | Upcoming | Live | Past */}
-          <div className="flex items-center rounded-xl border border-neutral-200/80 bg-neutral-100/70 p-0.5 text-xs font-semibold dark:border-zinc-800 dark:bg-zinc-900">
+          <div className="flex flex-wrap items-center rounded-xl border border-neutral-200/80 bg-neutral-100/70 p-0.5 text-xs font-semibold dark:border-zinc-800 dark:bg-zinc-900">
             <button
               type="button"
               onClick={() => setQuickFilter("all")}
@@ -308,33 +310,31 @@ export function ScheduleListView({
 
         {/* Content Body: Loading / Empty / Grouped Sessions */}
         {isLoading ? (
-          <div className="flex min-h-60 items-center justify-center">
-            <Loader2 className="size-8 animate-spin text-neutral-400" />
-          </div>
+          <LoadingState />
         ) : displayedSchedules.length === 0 ? (
-          <div className="flex min-h-72 flex-col items-center justify-center rounded-2xl border border-dashed border-neutral-200 bg-neutral-50/50 p-8 text-center dark:border-zinc-800 dark:bg-zinc-900/30">
-            <div className="flex size-14 items-center justify-center rounded-2xl bg-neutral-100 text-neutral-400 dark:bg-zinc-800 dark:text-zinc-500">
-              <CalendarDays className="size-7" />
-            </div>
-            <h3 className="mt-4 text-base font-bold text-neutral-900 dark:text-white">
-              {t("sharing.emptySchedules")}
-            </h3>
-            <p className="mt-1 max-w-sm text-xs text-neutral-500 dark:text-zinc-400">
-              {searchQuery || selectedDate || quickFilter !== "all"
-                ? "Không tìm thấy buổi chia sẻ nào phù hợp với bộ lọc hiện tại."
-                : t("sharing.emptySchedulesDesc")}
-            </p>
-            {(searchQuery || selectedDate || quickFilter !== "all") && (
-              <button
-                type="button"
-                onClick={handleResetSearchAndDate}
-                className="mt-4 inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-700 shadow-2xs hover:bg-neutral-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"
-              >
-                <RotateCcw className="size-3.5" />
-                <span>Đặt lại tìm kiếm</span>
-              </button>
-            )}
-          </div>
+          <EmptyState
+            className="border-border bg-card min-h-72 justify-center rounded-2xl border border-dashed p-8"
+            title={t("sharing.emptySchedules")}
+            description={
+              searchQuery || selectedDate || quickFilter !== "all"
+                ? "No sharing sessions match your current filters."
+                : t("sharing.emptySchedulesDesc")
+            }
+            icon={<CalendarDays className="size-6" />}
+            action={
+              (searchQuery || selectedDate || quickFilter !== "all") && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleResetSearchAndDate}
+                  leftIcon={<RotateCcw aria-hidden="true" />}
+                >
+                  Reset filters
+                </Button>
+              )
+            }
+          />
         ) : (
           <div className="space-y-8">
             {groupedByDate.map((group) => (

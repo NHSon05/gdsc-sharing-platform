@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import StackIcon, { type IconName } from "tech-stack-icons";
 import { LEARNING_CATEGORY_GROUPS } from "../config/learning-categories.config";
+import { TextField } from "@/components/ui/input";
 import { useTranslation } from "@/core/i18n/i18n.context";
 
 export interface LearningSidebarProps {
@@ -162,9 +163,13 @@ function getCategoryIcon(id: string, label: string) {
     case "seo":
       return <Globe className="size-4 text-indigo-400" />;
     case "fastapi":
-      return <span className="text-md font-black text-teal-500">⚡</span>;
+      return <Zap className="size-4 text-teal-500" />;
     case "kafka":
-      return <span className="text-md font-black text-neutral-900 dark:text-neutral-200">K</span>;
+      return (
+        <span className="text-md font-black text-neutral-900 dark:text-neutral-200">
+          K
+        </span>
+      );
     case "cicd":
       return <Zap className="size-4 text-indigo-500" />;
     default:
@@ -214,15 +219,18 @@ export function LearningSidebar({
 
   return (
     <aside
-      className={`relative flex flex-col border-r border-neutral-200/80 bg-white transition-all duration-300 dark:border-zinc-800/80 dark:bg-[#0C0C0E] ${
-        collapsed ? "w-14" : "w-72 sm:w-80"
+      className={`border-border relative flex w-full flex-col border-b bg-white motion-safe:transition-[width] @min-[31rem]/learning:rounded-bl-2xl @min-[31rem]/learning:border-r @min-[31rem]/learning:border-b-0 dark:bg-[#0C0C0E] ${
+        collapsed
+          ? "min-h-8 @min-[31rem]/learning:w-14"
+          : "@min-[31rem]/learning:w-[clamp(10rem,30cqw,18rem)]"
       } ${className}`}
     >
       {/* Collapse Toggle Button on Border */}
       <button
         type="button"
         onClick={() => setCollapsed(!collapsed)}
-        className="absolute top-6 -right-3.5 z-20 flex size-8 cursor-pointer items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-900 shadow-xs transition-colors hover:bg-neutral-50 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300 dark:hover:bg-zinc-700"
+        aria-expanded={!collapsed}
+        className="border-input bg-card text-foreground focus-visible:outline-ring hover:bg-accent absolute -top-3 right-3 z-20 flex size-8 cursor-pointer items-center justify-center rounded-full border shadow-sm focus-visible:outline-2 @min-[31rem]/learning:top-6 @min-[31rem]/learning:-right-3.5"
         title={
           collapsed
             ? isEn
@@ -246,10 +254,10 @@ export function LearningSidebar({
           <button
             type="button"
             onClick={() => onSelectCategory({ label: isEn ? "All" : "Tất Cả" })}
-            className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-4 py-2 text-sm font-bold transition-all ${
+            className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-4 py-2 text-sm font-bold motion-safe:transition-all ${
               activeCategory === "all" || !activeCategory
-                ? "border border-blue-500/30 bg-blue-100 text-blue-600 shadow-2xs dark:border-blue-500/30 dark:bg-blue-950/40 dark:text-blue-400"
-                : "text-neutral-900 hover:bg-neutral-100 dark:text-zinc-300 dark:hover:bg-zinc-900"
+                ? "bg-brand-muted text-blue-700 dark:text-blue-300"
+                : "text-foreground hover:bg-accent hover:text-accent-foreground"
             }`}
           >
             <span>{t("learning.allCategories")}</span>
@@ -257,8 +265,8 @@ export function LearningSidebar({
               <span
                 className={`rounded-full px-2 py-1 text-xs font-semibold ${
                   activeCategory === "all" || !activeCategory
-                    ? "bg-blue-600 text-white"
-                    : "bg-neutral-200/80 text-neutral-600 dark:bg-zinc-800 dark:text-zinc-400"
+                    ? "bg-blue-700 text-white dark:bg-blue-600"
+                    : "bg-secondary text-secondary-foreground"
                 }`}
               >
                 {totalCount}
@@ -266,20 +274,18 @@ export function LearningSidebar({
             )}
           </button>
 
-          {/* Search within Categories */}
-          <div className="relative mt-3">
-            <Search className="absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-neutral-400 dark:text-zinc-500" />
-            <input
-              type="text"
-              value={filterText}
-              onChange={(e) => setFilterText(e.target.value)}
-              placeholder={t("learning.filterCategoriesPlaceholder")}
-              className="focus:border-brand w-full rounded-xl border border-neutral-200/90 bg-neutral-50/50 py-2 pr-3 pl-8 text-sm text-neutral-900 transition-colors placeholder:text-neutral-400 focus:bg-white focus:outline-hidden dark:border-zinc-800 dark:bg-zinc-900/80 dark:text-zinc-200"
-            />
-          </div>
+          <TextField
+            type="search"
+            value={filterText}
+            onChange={(event) => setFilterText(event.target.value)}
+            placeholder={t("learning.filterCategoriesPlaceholder")}
+            aria-label={t("learning.filterCategoriesPlaceholder")}
+            startIcon={<Search aria-hidden="true" className="size-4" />}
+            className="mt-3"
+          />
 
           {/* Category Groups List */}
-          <div className="mt-4 flex-1 space-y-6 overflow-y-auto pr-1">
+          <div className="mt-4 max-h-52 flex-1 space-y-6 overflow-y-auto pr-1 @min-[31rem]/learning:max-h-none">
             {filteredGroups.map((group) => {
               const displayTitle =
                 isEn && group.titleEn ? group.titleEn : group.title;
@@ -311,10 +317,10 @@ export function LearningSidebar({
                               label: displayLabel,
                             })
                           }
-                          className={`group flex w-full cursor-pointer items-center justify-between rounded-xl px-2 py-2 text-sm font-medium transition-colors ${
+                          className={`group flex w-full cursor-pointer items-center justify-between rounded-xl px-2 py-2 text-sm font-medium motion-safe:transition-colors ${
                             isSelected
-                              ? "bg-blue-100 font-semibold text-blue-600 dark:bg-blue-950/40 dark:text-blue-400"
-                              : "text-neutral-900 hover:bg-neutral-100 hover:text-neutral-900 dark:text-zinc-300 dark:hover:bg-zinc-900 dark:hover:text-white"
+                              ? "bg-brand-muted font-semibold text-blue-700 dark:text-blue-300"
+                              : "text-foreground hover:bg-accent hover:text-accent-foreground"
                           }`}
                         >
                           <div className="flex items-center gap-2.5 truncate">

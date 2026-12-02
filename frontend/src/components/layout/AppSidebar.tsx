@@ -1,200 +1,166 @@
 "use client";
 
-import React, { useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import logoSvg from "@/assets/images/logo.svg";
+import { ArrowUpRight, Layers } from "lucide-react";
+import { UserAvatar } from "@/components/ui/user-avatar";
 import { useTranslation } from "@/core/i18n/i18n.context";
-import { useLogoutMutation } from "@/features/auth/hooks/use-logout-mutation";
 import type { CurrentUserDto } from "@/features/auth/types/auth.types";
-import { LogOut, ShieldCheck } from "lucide-react";
-import {
-  Sidebar,
-  SidebarHeader,
-  SidebarContent,
-  SidebarNav,
-  SidebarNavItem,
-  SidebarAccordion,
-  SidebarFooter,
-  SidebarUserProfile,
-} from "@/components/ui/side-bar";
-import { getSidebarNavItems } from "./sidebar.config";
-
-import { useSessionStore } from "@/core/session/session.store";
-import { selectCurrentUser } from "@/core/session/session.selectors";
-
-import { getAvatarInitials } from "@/components/ui/user-avatar";
-
-interface AppSidebarProps {
-  user?: CurrentUserDto | null;
-  collapsed: boolean;
-  onToggle?: () => void;
-  className?: string;
-}
+import { useProfileQuery } from "@/features/profile/hooks/use-profile-query";
+import { cn } from "@/lib/utils";
+import { ADMIN_NAV_ITEM, MAIN_NAV_ITEMS } from "./sidebar.config";
 
 export function AppSidebar({
-  user: userProp,
-  collapsed,
-  className,
-}: AppSidebarProps) {
+  user,
+  onNavigate,
+}: {
+  user: CurrentUserDto;
+  onNavigate?: () => void;
+}) {
   const { t } = useTranslation();
   const pathname = usePathname();
-  const logoutMutation = useLogoutMutation();
-  const storeUser = useSessionStore(selectCurrentUser);
-  const user = userProp || storeUser;
-
-  const [categoriesOpen, setCategoriesOpen] = useState(true);
-  const [moreFromUsOpen, setMoreFromUsOpen] = useState(true);
-
-  const { mainNavItems, utilityNavItems, categoryItems, moreItems } =
-    getSidebarNavItems(t);
-
-  const displayName = user?.displayName || "User";
-  const userRole = user?.roles?.[0] || t("sidebar.proMember");
-  const avatarUrl = user?.avatarUrl;
-  const avatarInitial = getAvatarInitials(displayName);
-  const isAdmin = Boolean(
-    user?.roles?.some(
-      (r) => typeof r === "string" && r.toLowerCase() === "admin"
-    ) || pathname.startsWith("/admin")
-  );
-
-  const isLinkActive = (href: string, exact = false) => {
-    if (href.startsWith("#")) return false;
-    if (exact) return pathname === href;
-    return pathname === href || pathname.startsWith(`${href}/`);
-  };
+  const profile = useProfileQuery();
+  const isAdmin = user.roles.includes("Admin");
+  const departments = (profile.data?.memberships ?? [])
+    .filter((membership) => membership.isActive)
+    .flatMap(({ generation, departments }) =>
+      departments
+        .filter(
+          (membership) =>
+            membership.isActive !== false && membership.department.name
+        )
+        .map((membership) => ({ ...membership, generation }))
+    );
+  const role =
+    (isAdmin && "Administrator") ||
+    departments.find(
+      (membership) => membership.isPrimary && membership.roles.length
+    )?.roles[0]?.name ||
+    departments.find((membership) => membership.roles.length)?.roles[0]?.name ||
+    user.roles[0] ||
+    "Member";
+  const items = isAdmin ? [...MAIN_NAV_ITEMS, ADMIN_NAV_ITEM] : MAIN_NAV_ITEMS;
+  const activeHref = items
+    .filter(
+      ({ href }) =>
+        pathname === href || (href !== "/" && pathname.startsWith(href + "/"))
+    )
+    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
 
   return (
-    <Sidebar collapsed={collapsed} className={className}>
-      {/* Top Content: Brand + Navigation + Accordions */}
-      <SidebarContent>
-        {/* Brand Header */}
-        <SidebarHeader>
-          {!collapsed ? (
-            <Link href="/" className="flex items-center gap-2.5">
-              <Image
-                src={logoSvg}
-                alt="GDSC Logo"
-                width={28}
-                height={14}
-                className="h-5 w-auto object-contain"
-                priority
-              />
-              <span className="text-sm font-bold tracking-tight text-neutral-900 dark:text-white">
-                GDSC <span className="text-brand font-semibold">Platform</span>
-              </span>
-            </Link>
-          ) : (
-            <Link href="/" title="GDSC Platform">
-              <Image
-                src={logoSvg}
-                alt="GDSC Logo"
-                width={24}
-                height={12}
-                className="h-5 w-auto object-contain"
-                priority
-              />
-            </Link>
-          )}
-        </SidebarHeader>
-
-        {/* Primary Navigation */}
-        <SidebarNav>
-          {isAdmin && (
-            <Link href="/admin">
-              <SidebarNavItem
-                title={t("sidebar.adminPortal") || "Admin Portal"}
-                icon={ShieldCheck}
-                active={isLinkActive("/admin")}
-              />
-            </Link>
-          )}
-          {mainNavItems.map((item) => (
-            <Link key={item.title} href={item.href}>
-              <SidebarNavItem
-                title={item.title}
-                icon={item.icon}
-                active={isLinkActive(item.href, item.exact)}
-              />
-            </Link>
-          ))}
-        </SidebarNav>
-
-        {/* Utility Items: Search, History, Favorites */}
-        <div className="mt-4 border-t border-neutral-200/60 pt-4 dark:border-zinc-800/60">
-          <SidebarNav>
-            {utilityNavItems.map((item) => (
-              <Link key={item.title} href={item.href}>
-                <SidebarNavItem
-                  title={item.title}
-                  icon={item.icon}
-                  active={isLinkActive(item.href)}
-                />
-              </Link>
-            ))}
-          </SidebarNav>
-        </div>
-
-        {/* Accordion 1: Categories */}
-        <SidebarAccordion
-          title={t("sidebar.categories")}
-          isOpen={categoriesOpen}
-          onToggle={() => setCategoriesOpen(!categoriesOpen)}
+    <div className="grid gap-4">
+      <div className="bg-card rounded-2xl p-4">
+        <Link
+          href="/profile"
+          onNavigate={onNavigate}
+          aria-label="Profile"
+          className="focus-visible:outline-ring flex min-w-0 items-center gap-3 rounded-md focus-visible:outline-2"
         >
-          {categoryItems.map((item) => (
-            <Link key={item.title} href={item.href}>
-              <SidebarNavItem
-                title={item.title}
-                icon={item.icon}
-                active={isLinkActive(item.href)}
-              />
-            </Link>
-          ))}
-        </SidebarAccordion>
+          <UserAvatar
+            name={profile.data?.displayName || user.displayName}
+            avatarUrl={profile.data?.avatarUrl ?? user.avatarUrl}
+            isAdmin={isAdmin}
+            size="md"
+          />
+          <div className="min-w-0">
+            <p className="text-card-foreground text-md truncate font-bold">
+              {profile.data?.displayName || user.displayName}
+            </p>
+            <p className="text-muted-foreground mt-0.5 truncate text-xs">
+              {role}
+            </p>
+          </div>
+        </Link>
+      </div>
 
-        {/* Accordion 2: More From Us */}
-        <SidebarAccordion
-          title={t("sidebar.moreFromUs")}
-          isOpen={moreFromUsOpen}
-          onToggle={() => setMoreFromUsOpen(!moreFromUsOpen)}
+      <div className="bg-card rounded-2xl p-4">
+        <nav aria-label="Main navigation">
+          <ul className="grid gap-1">
+            {items.map(({ href, titleKey, icon: Icon }) => {
+              const active = href === activeHref;
+              const title = t(titleKey);
+
+              return (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    onNavigate={onNavigate}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "focus-visible:outline-ring text-md flex min-h-12 items-center gap-2.5 rounded-lg px-3 font-semibold focus-visible:outline-2 motion-safe:transition-colors",
+                      active
+                        ? "bg-brand-muted text-blue-700 dark:text-blue-300"
+                        : "text-card-foreground hover:bg-accent"
+                    )}
+                  >
+                    <Icon aria-hidden={true} className="size-4.5 shrink-0" />
+                    <span className="min-w-0 truncate">{title}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+
+        <section
+          aria-label="My departments"
+          className="border-border/80 mx-1 mt-3 space-y-2 border-t pt-3 pb-1"
         >
-          {moreItems.map((item) => (
-            <Link key={item.title} href={item.href}>
-              <SidebarNavItem
-                title={item.title}
-                icon={item.icon}
-                active={isLinkActive(item.href)}
-              />
-            </Link>
-          ))}
-        </SidebarAccordion>
-      </SidebarContent>
-
-      {/* Bottom Footer: Upgrade Card & User Profile */}
-      <SidebarFooter>
-        {/* User Profile Pill */}
-        <SidebarUserProfile
-          displayName={displayName}
-          role={userRole}
-          avatarInitial={avatarInitial}
-          avatarSrc={avatarUrl}
-          isAdmin={isAdmin}
-          actionSlot={
-            <button
-              type="button"
-              onClick={() => logoutMutation.mutate()}
-              disabled={logoutMutation.isPending}
-              title={t("common.logout")}
-              aria-label={t("common.logout")}
-              className="flex size-7 cursor-pointer items-center justify-center rounded-lg text-neutral-400 transition-colors hover:bg-rose-50 hover:text-rose-600 dark:text-zinc-500 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
+          <Link
+            href="/profile?tab=groups"
+            onNavigate={onNavigate}
+            className="text-muted-foreground hover:text-foreground focus-visible:outline-ring text-md flex items-center justify-between gap-2 rounded-md px-2 font-bold focus-visible:outline-2"
+          >
+            My departments{" "}
+            <ArrowUpRight aria-hidden="true" className="size-3.5" />
+          </Link>
+          {profile.isPending ? (
+            <p
+              role="status"
+              className="text-muted-foreground px-2 py-2 text-xs"
             >
-              <LogOut className="size-4" />
-            </button>
-          }
-        />
-      </SidebarFooter>
-    </Sidebar>
+              Loading departments…
+            </p>
+          ) : profile.isError ? (
+            <div className="text-muted-foreground space-y-1 px-2 text-xs">
+              <p>Unable to load departments.</p>
+              <button
+                type="button"
+                onClick={() => void profile.refetch()}
+                className="text-brand-hover focus-visible:outline-ring cursor-pointer font-semibold underline focus-visible:outline-2 dark:text-blue-300"
+              >
+                Retry
+              </button>
+            </div>
+          ) : departments.length > 0 ? (
+            <ul className="grid gap-1">
+              {departments.map(({ id, department, generation }) => (
+                <li
+                  key={id}
+                  className="text-md flex items-center gap-2 rounded-lg px-2 py-1.5"
+                >
+                  <span className="bg-brand-muted text-brand grid size-7 shrink-0 place-items-center rounded-md">
+                    <Layers aria-hidden="true" className="size-4" />
+                  </span>
+                  <span className="text-card-foreground min-w-0 font-semibold wrap-break-word">
+                    {department.name}
+                  </span>
+                  <span aria-hidden="true" className="text-border">
+                    |
+                  </span>
+                  <span className="text-muted-foreground shrink-0 whitespace-nowrap">
+                    {generation.name || `Gen ${generation.number}`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-muted-foreground px-2 py-1 text-xs">
+              No active departments.
+            </p>
+          )}
+        </section>
+      </div>
+    </div>
   );
 }
