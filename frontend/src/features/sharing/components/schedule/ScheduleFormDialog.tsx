@@ -1,5 +1,8 @@
 "use client";
 
+import { MultiSelect } from "@/components/ui/multi-select";
+import { Dropdown } from "@/components/ui/dropdown";
+import { Textarea } from "@/components/ui/input";
 import React, { useRef, useState } from "react";
 import {
   Dialog,
@@ -299,49 +302,44 @@ function ScheduleFormInner({
           <label className="mb-1 block text-xs font-semibold text-neutral-700 dark:text-zinc-300">
             {t("sharing.summary")}
           </label>
-          <textarea
+          <Textarea
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Details about this sharing session..."
             rows={2}
-            className="w-full rounded-xl border border-neutral-200 bg-white p-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-hidden dark:border-zinc-800 dark:bg-zinc-900 dark:text-white dark:placeholder:text-zinc-500"
           />
         </div>
 
         {/* Sharing Type & Delivery Mode */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs font-semibold text-neutral-700 dark:text-zinc-300">
+            <span className="mb-1 block text-xs font-semibold text-neutral-700 dark:text-zinc-300">
               {t("sharing.sharingType")}
-            </label>
-            <select
+            </span>
+            <Dropdown
+              label={t("sharing.sharingType")}
               value={sharingType}
-              onChange={(e) => setSharingType(e.target.value as SharingType)}
-              className="h-10 w-full rounded-xl border border-neutral-200 bg-white px-3 text-sm font-medium text-neutral-700 shadow-2xs focus:border-neutral-400 focus:outline-hidden dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300"
-            >
-              {sharingTypes.map((type) => (
-                <option key={type} value={type}>
-                  {type}
-                </option>
-              ))}
-            </select>
+              onValueChange={(value) => setSharingType(value as SharingType)}
+              options={sharingTypes.map((type) => ({
+                value: type,
+                label: type,
+              }))}
+            />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-neutral-700 dark:text-zinc-300">
+            <span className="mb-1 block text-xs font-semibold text-neutral-700 dark:text-zinc-300">
               {t("sharing.deliveryMode")}
-            </label>
-            <select
+            </span>
+            <Dropdown
+              label={t("sharing.deliveryMode")}
               value={deliveryMode}
-              onChange={(e) => setDeliveryMode(e.target.value as DeliveryMode)}
-              className="h-10 w-full rounded-xl border border-neutral-200 bg-white px-3 text-sm font-medium text-neutral-700 shadow-2xs focus:border-neutral-400 focus:outline-hidden dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300"
-            >
-              {DELIVERY_MODES.map((mode) => (
-                <option key={mode} value={mode}>
-                  {mode}
-                </option>
-              ))}
-            </select>
+              onValueChange={(value) => setDeliveryMode(value as DeliveryMode)}
+              options={DELIVERY_MODES.map((mode) => ({
+                value: mode,
+                label: mode,
+              }))}
+            />
           </div>
         </div>
 
@@ -482,27 +480,15 @@ function ScheduleFormInner({
         {/* Linked Content Selection */}
         {contents.length > 0 && (
           <div>
-            <label className="mb-1 block text-xs font-semibold text-neutral-700 dark:text-zinc-300">
+            <span className="mb-1 block text-xs font-semibold text-neutral-700 dark:text-zinc-300">
               {t("sharing.linkedContents")}
-            </label>
-            <select
-              multiple
+            </span>
+            <MultiSelect
               value={selectedContentIds}
-              onChange={(e) => {
-                const values = Array.from(
-                  e.target.selectedOptions,
-                  (option) => option.value
-                );
-                setSelectedContentIds(values);
-              }}
-              className="h-24 w-full rounded-xl border border-neutral-200 bg-white p-2 text-xs text-neutral-700 shadow-2xs focus:border-neutral-400 focus:outline-hidden dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300"
-            >
-              {contents.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.title}
-                </option>
-              ))}
-            </select>
+              onChange={setSelectedContentIds}
+              options={contents.map((c) => ({ value: c.id, label: c.title }))}
+              placeholder={t("sharing.linkedContents")}
+            />
             <span className="text-[11px] text-neutral-400 dark:text-zinc-500">
               Hold Ctrl (Cmd on Mac) to select multiple contents.
             </span>

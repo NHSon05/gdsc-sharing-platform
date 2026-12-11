@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from "react";
 import { useInfiniteContentsQuery } from "../../hooks/use-contents-query";
 import { useTagsQuery } from "../../hooks/use-tags-query";
 import { useSchedulesQuery } from "../../hooks/use-schedules-query";
+import { useCurrentTime } from "../../hooks/use-schedule-realtime";
 import { ScheduleCard } from "../schedule/ScheduleCard";
 import { useRouter } from "next/navigation";
 import { FeedPostCard } from "./FeedPostCard";
@@ -49,13 +50,13 @@ export function InfiniteFeedStream({ className }: InfiniteFeedStreamProps) {
   const allPosts = data?.pages.flatMap((page) => page.items) ?? [];
 
   // Sharing/Event posts live in schedules; show upcoming ones at the top of the feed.
-  // Rounded to the hour so the query key stays stable between renders.
+  // Rounded to 15 minutes so the query key stays stable between ticks.
   const router = useRouter();
-  const [from] = useState(() => {
-    const now = new Date();
-    now.setMinutes(0, 0, 0);
-    return now.toISOString();
-  });
+  const now = useCurrentTime(60_000);
+  const bucketMs = 15 * 60 * 1000;
+  const from = new Date(
+    Math.floor(now.getTime() / bucketMs) * bucketMs
+  ).toISOString();
   const { data: scheduleData } = useSchedulesQuery(
     { from, pageSize: 20 },
     { refetchInterval: 60_000 }
@@ -63,7 +64,9 @@ export function InfiniteFeedStream({ className }: InfiniteFeedStreamProps) {
   const sessions = selectedTagId
     ? []
     : (scheduleData?.items ?? []).filter(
-        ({ status }) => status === "Scheduled" || status === "Ongoing"
+        ({ status, endsAtUtc }) =>
+          (status === "Scheduled" || status === "Ongoing") &&
+          Date.parse(endsAtUtc) > now.getTime()
       );
 
   // Infinite scroll trigger via IntersectionObserver

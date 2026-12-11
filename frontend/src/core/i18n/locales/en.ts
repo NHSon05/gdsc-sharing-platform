@@ -1,5 +1,8 @@
 export const en = {
   common: {
+    pagination: "Pagination",
+    previous: "Previous",
+    next: "Next",
     backToHome: "Back to Home",
     login: "Login",
     logout: "Logout",
@@ -68,7 +71,7 @@ export const en = {
     searchPlaceholder: "Search roadmaps, technologies, members...",
     activeRoadmaps: "Active Roadmaps",
     viewAllRoadmaps: "View All Roadmaps",
-    upcomingSessions: "Upcoming Sharing Sessions",
+    upcomingSessions: "Upcoming",
     joinSession: "Join Session",
     myDepartment: "Department",
     role: "Role",
@@ -230,9 +233,6 @@ export const en = {
     allRoles: "All roles",
     roles: { Lead: "Lead", SubLead: "Sub Lead", Member: "Member" },
     empty: "No members match these filters.",
-    pagination: "Member directory pages",
-    previous: "Previous",
-    next: "Next",
   },
   report: {
     action: "Report",
@@ -354,7 +354,6 @@ export const en = {
       "Explore technical articles, workshops, and knowledge shared by GDSC members.",
     searchPlaceholder: "Search content by title or summary...",
     allContents: "All Content",
-    myContents: "My Content",
     createContent: "Create Content",
     editContent: "Edit Content",
     contentTitle: "Title",
@@ -512,8 +511,6 @@ export const en = {
       "Try adjusting your search terms or select another category from the sidebar.",
     viewAllQuestions: "View all questions",
     pageIndicator: "Page {page} of {totalPages}",
-    previous: "Previous",
-    next: "Next",
   },
   notifications: {
     title: "Notifications",

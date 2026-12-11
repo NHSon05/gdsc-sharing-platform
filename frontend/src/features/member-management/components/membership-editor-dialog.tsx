@@ -1,5 +1,6 @@
 "use client";
 
+import { Dropdown } from "@/components/ui/dropdown";
 import React, { useState } from "react";
 import { Plus, Trash2, Check, Star, AlertCircle, Shield } from "lucide-react";
 import {
@@ -308,23 +309,20 @@ export function MembershipEditorDialog({
                       <div className="border-brand/20 space-y-3 rounded-xl border bg-white p-3.5 dark:border-zinc-700 dark:bg-zinc-800/80">
                         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                           <div>
-                            <label className="mb-1 block text-[11px] font-semibold text-neutral-700 dark:text-zinc-300">
+                            <span className="mb-1 block text-[11px] font-semibold text-neutral-700 dark:text-zinc-300">
                               {t("memberManagement.selectDept")}
-                            </label>
-                            <select
+                            </span>
+                            <Dropdown
+                              label={t("memberManagement.selectDept")}
                               value={selectedDeptId}
-                              onChange={(e) =>
-                                setSelectedDeptId(e.target.value)
-                              }
-                              className="w-full appearance-none rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs text-neutral-900 focus:outline-hidden dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
-                            >
-                              <option value="">Chọn phòng ban...</option>
-                              {departments.map((d) => (
-                                <option key={d.id} value={d.id}>
-                                  {d.name}
-                                </option>
-                              ))}
-                            </select>
+                              onValueChange={setSelectedDeptId}
+                              placeholder="Chọn phòng ban..."
+                              options={departments.map((d) => ({
+                                value: d.id,
+                                label: d.name,
+                              }))}
+                              className="h-9 text-xs"
+                            />
                           </div>
 
                           <div>

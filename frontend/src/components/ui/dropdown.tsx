@@ -2,12 +2,19 @@
 
 import { Select } from "@base-ui/react/select";
 import { Check, ChevronDown } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface DropdownProps {
   label: string;
   value: string;
   options: readonly { value: string; label: string }[];
   onValueChange: (value: string) => void;
+  className?: string;
+  /** Shown while value is "", which then counts as empty for `required`. */
+  placeholder?: string;
+  name?: string;
+  required?: boolean;
+  disabled?: boolean;
 }
 
 export function Dropdown({
@@ -15,11 +22,19 @@ export function Dropdown({
   value,
   options,
   onValueChange,
+  className,
+  placeholder,
+  name,
+  required,
+  disabled,
 }: DropdownProps) {
   return (
     <Select.Root<string>
       items={options}
-      value={value}
+      value={placeholder && value === "" ? null : value}
+      name={name}
+      required={required}
+      disabled={disabled}
       modal={false}
       onValueChange={(nextValue) => {
         if (nextValue !== null) onValueChange(nextValue);
@@ -27,9 +42,15 @@ export function Dropdown({
     >
       <Select.Trigger
         aria-label={label}
-        className="group border-input bg-card text-card-foreground data-popup-open:border-brand focus-visible:outline-brand flex h-10 w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 text-left text-sm font-medium shadow-2xs focus-visible:outline-2 focus-visible:outline-offset-2 motion-safe:transition-colors"
+        className={cn(
+          "group border-input bg-card text-card-foreground data-popup-open:border-brand focus-visible:outline-brand flex h-10 w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 text-left text-sm font-medium shadow-2xs focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 motion-safe:transition-colors",
+          className
+        )}
       >
-        <Select.Value className="min-w-0 truncate" />
+        <Select.Value
+          className="data-placeholder:text-muted-foreground min-w-0 truncate"
+          placeholder={placeholder}
+        />
         <Select.Icon className="text-muted-foreground shrink-0 group-data-popup-open:rotate-180 motion-safe:transition-transform">
           <ChevronDown aria-hidden="true" className="size-4" />
         </Select.Icon>

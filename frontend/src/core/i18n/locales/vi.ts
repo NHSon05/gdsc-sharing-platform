@@ -2,6 +2,9 @@ import type { TranslationDictionary } from "./en";
 
 export const vi: TranslationDictionary = {
   common: {
+    pagination: "Phân trang",
+    previous: "Trước",
+    next: "Sau",
     backToHome: "Quay về trang chủ",
     login: "Đăng nhập",
     logout: "Đăng xuất",
@@ -236,9 +239,6 @@ export const vi: TranslationDictionary = {
     allRoles: "Tất cả vai trò",
     roles: { Lead: "Lead", SubLead: "Sub Lead", Member: "Thành viên" },
     empty: "Không có thành viên nào khớp bộ lọc.",
-    pagination: "Phân trang danh bạ thành viên",
-    previous: "Trước",
-    next: "Sau",
   },
   report: {
     action: "Báo cáo",
@@ -364,7 +364,6 @@ export const vi: TranslationDictionary = {
       "Khám phá các bài viết kỹ thuật, hội thảo và kiến thức được chia sẻ bởi thành viên GDSC.",
     searchPlaceholder: "Tìm bài viết theo tiêu đề hoặc tóm tắt...",
     allContents: "Tất cả bài viết",
-    myContents: "Nội dung của tôi",
     createContent: "Tạo bài viết mới",
     editContent: "Chỉnh sửa bài viết",
     contentTitle: "Tiêu đề",
@@ -523,8 +522,6 @@ export const vi: TranslationDictionary = {
       "Hãy thử thay đổi từ khóa tìm kiếm hoặc chọn danh mục chuyên môn khác ở thanh bên trái.",
     viewAllQuestions: "Xem tất cả câu hỏi",
     pageIndicator: "Trang {page} / {totalPages}",
-    previous: "Trước",
-    next: "Sau",
   },
   notifications: {
     title: "Thông báo",

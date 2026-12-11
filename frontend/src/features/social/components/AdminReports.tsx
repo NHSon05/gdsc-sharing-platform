@@ -1,5 +1,6 @@
 "use client";
 
+import { Pagination } from "@/components/ui/pagination";
 import { useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, ExternalLink, Flag, XCircle } from "lucide-react";
@@ -121,29 +122,7 @@ export function AdminReports() {
         </ul>
       )}
 
-      {data && data.totalCount > data.pageSize && (
-        <div className="flex items-center justify-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => setPage(page - 1)}
-          >
-            {t("memberDirectory.previous")}
-          </Button>
-          <span className="text-xs font-semibold">
-            {page} / {totalPages}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages}
-            onClick={() => setPage(page + 1)}
-          >
-            {t("memberDirectory.next")}
-          </Button>
-        </div>
-      )}
+      <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
     </div>
   );
 }

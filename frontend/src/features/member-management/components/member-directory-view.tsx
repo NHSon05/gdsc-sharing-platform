@@ -1,9 +1,9 @@
 "use client";
 
+import { Pagination } from "@/components/ui/pagination";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ChevronLeft, ChevronRight, Users } from "lucide-react";
+import { Users } from "lucide-react";
 import { useTranslation } from "@/core/i18n/i18n.context";
-import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dropdown } from "@/components/ui/dropdown";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -174,34 +174,11 @@ export function MemberDirectoryView() {
         </div>
       )}
 
-      {data && data.totalCount > data.pageSize && (
-        <nav
-          aria-label={t("memberDirectory.pagination")}
-          className="flex items-center justify-center gap-2"
-        >
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => setParam("page", page - 1)}
-            leftIcon={<ChevronLeft className="size-3.5" />}
-          >
-            {t("memberDirectory.previous")}
-          </Button>
-          <span className="px-2 text-xs font-semibold text-neutral-700 dark:text-zinc-300">
-            {page} / {totalPages}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages}
-            onClick={() => setParam("page", page + 1)}
-            rightIcon={<ChevronRight className="size-3.5" />}
-          >
-            {t("memberDirectory.next")}
-          </Button>
-        </nav>
-      )}
+      <Pagination
+        page={page}
+        totalPages={totalPages}
+        onPageChange={(next) => setParam("page", next)}
+      />
     </div>
   );
 }

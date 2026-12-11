@@ -8,7 +8,7 @@ Member hoặc Admin tạo lịch
 → Chọn thời gian, hình thức và audience
 → Member: tự gán làm Speaker; Admin: chọn Presenter
 → Liên kết Sharing Content
-→ Publish
+→ Publish (Member đăng từ composer với `?publish=true` là xuất bản ngay, không cần Admin duyệt)
 → Scheduled
 → Start
 → Ongoing
@@ -20,9 +20,12 @@ Member hoặc Admin tạo lịch
 
 ```text
 Draft hoặc Scheduled
-→ Admin Cancel kèm lý do
+→ Admin hoặc người tạo lịch Cancel kèm lý do
+   (`POST /api/sharing/schedules/{id}/cancel` hoặc `POST /api/admin/sharing/schedules/{id}/cancel`)
 → Cancelled
 ```
+
+Start và Complete vẫn chỉ Admin thực hiện.
 
 Không xóa lịch đã công bố. Việc hủy phải giữ nguyên người trình bày, thời gian và nội dung để truy vết.
 
@@ -47,7 +50,9 @@ Hai khoảng thời gian bị trùng khi:
 newStart < existingEnd AND newEnd > existingStart
 ```
 
-Nếu trùng, trả `409 Conflict` cùng thông tin lịch gây xung đột. Lịch Cancelled không tham gia kiểm tra.
+Nếu trùng, trả `409 Conflict` kèm tên lịch gây xung đột. Lịch Cancelled không tham gia kiểm tra.
+
+Độ dài tối đa của một lịch: Event 7 ngày, các loại khác 24 giờ (`SharingRules.MaxDuration`). Vượt quá trả `400`.
 
 ## 5. Audience
 

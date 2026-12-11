@@ -162,7 +162,7 @@ export function AppTopBar({ user }: { user: CurrentUserDto }) {
         >
           <TextField
             key={search}
-            type="search"
+            variant="search"
             name="search"
             aria-label="Search posts"
             defaultValue={search}

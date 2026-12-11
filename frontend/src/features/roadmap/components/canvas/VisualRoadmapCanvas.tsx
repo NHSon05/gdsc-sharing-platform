@@ -1,5 +1,6 @@
 "use client";
 
+import { TextField } from "@/components/ui/input";
 import React, {
   useState,
   useRef,
@@ -15,7 +16,6 @@ import { RoadmapNodeCard } from "./RoadmapNodeCard";
 import { RoadmapEdgePath } from "./RoadmapEdgePath";
 import { CanvasControls } from "./CanvasControls";
 import { CanvasLegend } from "./CanvasLegend";
-import { Search, X } from "lucide-react";
 
 interface VisualRoadmapCanvasProps {
   roadmap: RoadmapResponse;
@@ -354,23 +354,15 @@ export function VisualRoadmapCanvas({
       {/* Search Bar inside Canvas */}
       <div className="absolute top-4 left-4 z-30 flex max-w-sm items-center gap-2">
         <form onSubmit={handleSearchSubmit} className="relative flex-1">
-          <Search className="absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-neutral-400 dark:text-zinc-500" />
-          <input
-            type="text"
+          <TextField
+            variant="search"
+            sizeVariant="sm"
             value={nodeSearch}
             onChange={(e) => setNodeSearch(e.target.value)}
+            onClear={() => setNodeSearch("")}
             placeholder="Search topic or milestone..."
-            className="focus:border-brand focus:ring-brand/20 h-9 w-64 rounded-xl border border-neutral-200/90 bg-white/90 pr-8 pl-8 text-xs text-neutral-900 shadow-md backdrop-blur-md transition-all placeholder:text-neutral-400 focus:w-72 focus:ring-2 focus:outline-none dark:border-zinc-800 dark:bg-zinc-900/90 dark:text-zinc-100 dark:placeholder:text-zinc-500"
+            className="w-64 shadow-md"
           />
-          {nodeSearch && (
-            <button
-              type="button"
-              onClick={() => setNodeSearch("")}
-              className="absolute top-1/2 right-2.5 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 dark:text-zinc-500 dark:hover:text-zinc-300"
-            >
-              <X className="size-3.5" />
-            </button>
-          )}
         </form>
 
         {/* Quick jump button */}

@@ -1,5 +1,6 @@
 "use client";
 
+import { Textarea } from "@/components/ui/input";
 import React, { useState } from "react";
 import {
   User,
@@ -163,7 +164,7 @@ export function ProfileForm({ profile, className }: ProfileFormProps) {
             {t("profile.bio")}
           </label>
           <div className="relative">
-            <textarea
+            <Textarea
               id="bio"
               rows={4}
               value={bio}
@@ -171,7 +172,7 @@ export function ProfileForm({ profile, className }: ProfileFormProps) {
               placeholder={t("profile.bioPlaceholder")}
               maxLength={500}
               disabled={isPending}
-              className="focus:border-brand focus:ring-brand/20 w-full rounded-2xl border border-neutral-200/90 bg-white p-3.5 text-xs text-neutral-900 transition-all placeholder:text-neutral-400 focus:ring-2 focus:outline-hidden dark:border-zinc-800 dark:bg-zinc-900/90 dark:text-zinc-100 dark:placeholder:text-zinc-500"
+              className="text-xs"
             />
             <div className="absolute right-3 bottom-3 text-[10px] text-neutral-400 dark:text-zinc-500">
               {bio.length}/500

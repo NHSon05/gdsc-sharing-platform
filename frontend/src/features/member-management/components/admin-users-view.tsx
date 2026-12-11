@@ -1,5 +1,7 @@
 "use client";
 
+import { Dropdown } from "@/components/ui/dropdown";
+import { TextField } from "@/components/ui/input";
 import React, { useState } from "react";
 import {
   Users,
@@ -11,7 +13,6 @@ import {
   CheckCircle2,
   XCircle,
   Shield,
-  Search,
   ChevronLeft,
   ChevronRight,
   UserCheck,
@@ -197,82 +198,86 @@ export function AdminUsersView({ showHeader = false }: AdminUsersViewProps) {
         <TabsContent value="members" className="space-y-6">
           {/* Filters Bar */}
           <div className="flex flex-col gap-3 rounded-2xl border border-neutral-200/80 bg-white p-4 shadow-2xs sm:flex-row sm:items-center sm:justify-between dark:border-zinc-800/80 dark:bg-zinc-900/60">
-            <div className="relative max-w-sm flex-1">
-              <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-neutral-400 dark:text-zinc-500" />
-              <input
-                type="text"
-                value={memberSearch}
-                onChange={(e) => {
-                  setMemberSearch(e.target.value);
-                  setPage(1);
-                }}
-                placeholder="Tìm kiếm theo tên, email, MSSV..."
-                className="focus:border-brand w-full rounded-xl border border-neutral-200/90 bg-neutral-50/50 py-2 pr-4 pl-9 text-xs text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:outline-hidden dark:border-zinc-800 dark:bg-zinc-900/90 dark:text-zinc-100"
-              />
-            </div>
+            <TextField
+              variant="search"
+              sizeVariant="sm"
+              value={memberSearch}
+              onChange={(e) => {
+                setMemberSearch(e.target.value);
+                setPage(1);
+              }}
+              onClear={() => {
+                setMemberSearch("");
+                setPage(1);
+              }}
+              placeholder="Tìm kiếm theo tên, email, MSSV..."
+              className="max-w-sm flex-1"
+            />
 
             <div className="flex flex-wrap items-center gap-2">
-              {/* Department Filter */}
-              <select
+              <Dropdown
+                label="Phòng ban"
                 value={selectedDeptFilter}
-                onChange={(e) => {
-                  setSelectedDeptFilter(e.target.value);
+                onValueChange={(value) => {
+                  setSelectedDeptFilter(value);
                   setPage(1);
                 }}
-                className="rounded-xl border border-neutral-200/90 bg-white px-3 py-2 text-xs font-medium text-neutral-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300"
-              >
-                <option value="">Tất cả phòng ban</option>
-                {departments.map((dept) => (
-                  <option key={dept.id} value={dept.id}>
-                    {dept.name}
-                  </option>
-                ))}
-              </select>
+                options={[
+                  { value: "", label: "Tất cả phòng ban" },
+                  ...departments.map((dept) => ({
+                    value: dept.id,
+                    label: dept.name,
+                  })),
+                ]}
+                className="w-48"
+              />
 
-              {/* Generation Filter */}
-              <select
+              <Dropdown
+                label="Nhiệm kỳ"
                 value={selectedGenFilter}
-                onChange={(e) => {
-                  setSelectedGenFilter(e.target.value);
+                onValueChange={(value) => {
+                  setSelectedGenFilter(value);
                   setPage(1);
                 }}
-                className="rounded-xl border border-neutral-200/90 bg-white px-3 py-2 text-xs font-medium text-neutral-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300"
-              >
-                <option value="">Tất cả nhiệm kỳ (Gen)</option>
-                {generations.map((gen) => (
-                  <option key={gen.id} value={gen.id}>
-                    Gen {gen.number} {gen.name ? `(${gen.name})` : ""}
-                  </option>
-                ))}
-              </select>
+                options={[
+                  { value: "", label: "Tất cả nhiệm kỳ (Gen)" },
+                  ...generations.map((gen) => ({
+                    value: gen.id,
+                    label: `Gen ${gen.number} ${gen.name ? `(${gen.name})` : ""}`,
+                  })),
+                ]}
+                className="w-48"
+              />
 
-              {/* System Role Filter */}
-              <select
+              <Dropdown
+                label="Quyền hệ thống"
                 value={selectedRoleFilter}
-                onChange={(e) => {
-                  setSelectedRoleFilter(e.target.value);
+                onValueChange={(value) => {
+                  setSelectedRoleFilter(value);
                   setPage(1);
                 }}
-                className="rounded-xl border border-neutral-200/90 bg-white px-3 py-2 text-xs font-medium text-neutral-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300"
-              >
-                <option value="">Mọi quyền hệ thống</option>
-                <option value="Admin">Quản trị viên (Admin)</option>
-                <option value="Member">Thành viên</option>
-              </select>
+                options={[
+                  { value: "", label: "Mọi quyền hệ thống" },
+                  { value: "Admin", label: "Quản trị viên (Admin)" },
+                  { value: "Member", label: "Thành viên" },
+                ]}
+                className="w-48"
+              />
 
-              {/* Status Filter */}
-              <select
+              <Dropdown
+                label="Trạng thái"
                 value={selectedStatusFilter}
-                onChange={(e) => {
-                  setSelectedStatusFilter(e.target.value);
+                onValueChange={(value) => {
+                  setSelectedStatusFilter(value);
                   setPage(1);
                 }}
-                className="rounded-xl border border-neutral-200/90 bg-white px-3 py-2 text-xs font-medium text-neutral-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300"
-              >
-                <option value="">Mọi trạng thái</option>
-                <option value="1">Đang hoạt động</option>
-                <option value="3">Tạm khóa / Bị cấm</option>
-              </select>
+                options={[
+                  { value: "", label: "Mọi trạng thái" },
+                  { value: "1", label: "Đang hoạt động" },
+                  { value: "3", label: "Tạm khóa / Bị cấm" },
+                ]}
+                className="w-48"
+              />
             </div>
           </div>
 

@@ -28,7 +28,7 @@ export function SegmentedControl<Value extends string>({
       role="group"
       aria-label={label}
       className={cn(
-        "inline-flex min-w-0 items-center gap-0.5 rounded-full border border-neutral-200/90 bg-white/80 p-0.5 shadow-2xs backdrop-blur-md dark:border-zinc-800 dark:bg-zinc-900/80",
+        "inline-flex min-w-0 items-center gap-1 rounded-full border border-neutral-200/80 bg-neutral-100/80 p-1 dark:border-zinc-800 dark:bg-zinc-900",
         className
       )}
     >
@@ -41,9 +41,9 @@ export function SegmentedControl<Value extends string>({
           title={text ? undefined : optionLabel}
           onClick={() => onValueChange(option)}
           className={cn(
-            "focus-visible:outline-ring relative inline-flex min-h-9 min-w-9 flex-auto cursor-pointer items-center justify-center gap-1.5 rounded-full px-2.5 text-xs font-semibold focus-visible:z-10 focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-60 motion-safe:transition-colors sm:text-sm",
+            "focus-visible:outline-ring relative inline-flex min-h-8 min-w-8 flex-auto cursor-pointer items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold focus-visible:z-10 focus-visible:outline-2 disabled:cursor-not-allowed disabled:opacity-60 motion-safe:transition-colors sm:text-sm",
             option === value
-              ? "bg-brand text-brand-foreground shadow-[0_2px_8px_var(--brand-glow)]"
+              ? "bg-brand text-brand-foreground shadow-xs"
               : "text-neutral-500 hover:text-neutral-900 dark:text-zinc-400 dark:hover:text-white"
           )}
         >

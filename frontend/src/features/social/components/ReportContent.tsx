@@ -1,5 +1,6 @@
 "use client";
 
+import { Textarea } from "@/components/ui/input";
 import { useState } from "react";
 import { Flag } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -105,14 +106,13 @@ export function ReportContentButton({ contentId }: { contentId: string }) {
                     : "report.details"
                 )}
               </span>
-              <textarea
+              <Textarea
                 value={details}
                 onChange={(event) => setDetails(event.target.value)}
                 maxLength={MAX_DETAILS}
                 rows={3}
                 required={reason === "Other"}
                 disabled={report.isPending}
-                className="focus:border-brand w-full rounded-xl border border-neutral-200 bg-white p-3 text-sm font-normal focus:outline-hidden dark:border-zinc-800 dark:bg-zinc-900"
               />
             </label>
             {alreadyReported ? (

@@ -191,7 +191,7 @@ export async function cancelScheduleApi(
   signal?: AbortSignal
 ): Promise<ScheduleResponse> {
   const response = await httpClient.post<ScheduleResponse>(
-    `/api/admin/sharing/schedules/${id}/cancel`,
+    `/api/sharing/schedules/${id}/cancel`,
     request,
     {
       headers: ifMatchHeaders(version),

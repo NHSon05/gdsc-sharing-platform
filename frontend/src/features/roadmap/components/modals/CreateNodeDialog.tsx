@@ -1,5 +1,7 @@
 "use client";
 
+import { Dropdown } from "@/components/ui/dropdown";
+import { Textarea } from "@/components/ui/input";
 import React, { useState } from "react";
 import {
   Dialog,
@@ -129,20 +131,22 @@ export function CreateNodeDialog({
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-neutral-700 dark:text-zinc-300">
+                <span className="block text-xs font-semibold text-neutral-700 dark:text-zinc-300">
                   Node Type *
-                </label>
-                <select
+                </span>
+                <Dropdown
+                  label="Node Type"
                   value={nodeType}
-                  onChange={(e) =>
-                    setNodeType(e.target.value as RoadmapNodeType)
+                  onValueChange={(value) =>
+                    setNodeType(value as RoadmapNodeType)
                   }
-                  className="mt-1 h-9 w-full rounded-xl border border-neutral-200 bg-white px-3 text-xs dark:border-zinc-800 dark:bg-zinc-900"
-                >
-                  <option value="Topic">Topic (Core Skill)</option>
-                  <option value="Milestone">Milestone (Checkpoint)</option>
-                  <option value="Group">Group (Skill Cluster)</option>
-                </select>
+                  options={[
+                    { value: "Topic", label: "Topic (Core Skill)" },
+                    { value: "Milestone", label: "Milestone (Checkpoint)" },
+                    { value: "Group", label: "Group (Skill Cluster)" },
+                  ]}
+                  className="mt-1 h-9 text-xs"
+                />
               </div>
 
               <div>
@@ -191,12 +195,12 @@ export function CreateNodeDialog({
               <label className="block text-xs font-semibold text-neutral-700 dark:text-zinc-300">
                 Description
               </label>
-              <textarea
+              <Textarea
                 rows={2}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Brief summary of concepts learned in this node"
-                className="mt-1 w-full rounded-xl border border-neutral-200 bg-white p-2.5 text-xs dark:border-zinc-800 dark:bg-zinc-900"
+                className="mt-1 text-xs"
               />
             </div>
 
@@ -204,12 +208,12 @@ export function CreateNodeDialog({
               <label className="block text-xs font-semibold text-neutral-700 dark:text-zinc-300">
                 Learning Objectives
               </label>
-              <textarea
+              <Textarea
                 rows={2}
                 value={learningObjectives}
                 onChange={(e) => setLearningObjectives(e.target.value)}
                 placeholder="Key takeaways and practical outcomes"
-                className="mt-1 w-full rounded-xl border border-neutral-200 bg-white p-2.5 text-xs dark:border-zinc-800 dark:bg-zinc-900"
+                className="mt-1 text-xs"
               />
             </div>
           </div>

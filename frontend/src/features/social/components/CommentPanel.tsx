@@ -1,4 +1,6 @@
 "use client";
+import { Textarea } from "@/components/ui/input";
+import { Dropdown } from "@/components/ui/dropdown";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { MarkdownViewer } from "@/features/sharing";
@@ -41,14 +43,13 @@ function CommentForm({
     >
       <label className="block space-y-1 text-sm font-medium">
         {label}
-        <textarea
+        <Textarea
           value={body}
           onChange={(e) => setBody(e.target.value)}
           maxLength={2000}
           required
           rows={3}
           disabled={pending}
-          className="border-input bg-background focus-visible:outline-ring w-full rounded-lg border p-3 text-sm font-normal focus-visible:outline-2"
         />
       </label>
       <p className="text-muted-foreground text-xs">
@@ -259,8 +260,8 @@ function CommentItem({
         >
           <label className="block text-sm">
             Moderation reason
-            <textarea
-              className="border-input bg-background mt-1 block w-full rounded border p-2"
+            <Textarea
+              className="mt-1 block"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               required
@@ -328,19 +329,18 @@ export function CommentPanel({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-lg font-semibold">Comments</h3>
-        <label className="text-sm">
-          Sort{" "}
-          <select
-            className="border-input bg-background rounded border p-2"
-            value={sort}
-            onChange={(e) =>
-              setSort(e.target.value === "newest" ? "newest" : "oldest")
-            }
-          >
-            <option value="oldest">Oldest first</option>
-            <option value="newest">Newest first</option>
-          </select>
-        </label>
+        <Dropdown
+          label="Sort comments"
+          value={sort}
+          onValueChange={(value) =>
+            setSort(value === "newest" ? "newest" : "oldest")
+          }
+          options={[
+            { value: "oldest", label: "Oldest first" },
+            { value: "newest", label: "Newest first" },
+          ]}
+          className="w-36"
+        />
       </div>
       {canWrite && (
         <CommentForm

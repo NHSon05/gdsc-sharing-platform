@@ -1,5 +1,8 @@
 "use client";
 
+import { Dropdown } from "@/components/ui/dropdown";
+import { Pagination } from "@/components/ui/pagination";
+import { TextField } from "@/components/ui/input";
 import React, { useState } from "react";
 import Link from "next/link";
 import { useTranslation } from "@/core/i18n/i18n.context";
@@ -21,12 +24,9 @@ import {
   CheckCircle2,
   Eye,
   AlertCircle,
-  Search,
   RotateCcw,
   Archive,
   ExternalLink,
-  ChevronLeft,
-  ChevronRight,
   FileText,
   Clock,
   Inbox,
@@ -303,33 +303,37 @@ export function AdminReviewQueue({
 
         {/* Search & Sort Controls */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="relative max-w-sm flex-1">
-            <Search className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-neutral-400 dark:text-zinc-500" />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => {
-                setSearchTerm(e.target.value);
-                setPage(1);
-              }}
-              placeholder="Tìm theo tiêu đề hoặc tóm tắt..."
-              className="focus:border-brand w-full rounded-xl border border-neutral-200/90 bg-white py-2 pr-4 pl-9 text-xs text-neutral-900 placeholder:text-neutral-400 focus:outline-hidden dark:border-zinc-800 dark:bg-zinc-900/90 dark:text-zinc-100"
-            />
-          </div>
+          <TextField
+            variant="search"
+            sizeVariant="sm"
+            value={searchTerm}
+            onChange={(e) => {
+              setSearchTerm(e.target.value);
+              setPage(1);
+            }}
+            onClear={() => {
+              setSearchTerm("");
+              setPage(1);
+            }}
+            placeholder="Tìm theo tiêu đề hoặc tóm tắt..."
+            className="max-w-sm flex-1"
+          />
 
           <div className="flex items-center gap-2">
-            <select
+            <Dropdown
+              label="Sắp xếp"
               value={sortOrder}
-              onChange={(e) => {
-                setSortOrder(e.target.value as "newest" | "oldest" | "title");
+              onValueChange={(value) => {
+                setSortOrder(value as "newest" | "oldest" | "title");
                 setPage(1);
               }}
-              className="rounded-xl border border-neutral-200/90 bg-white px-3 py-2 text-xs font-medium text-neutral-700 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300"
-            >
-              <option value="newest">Mới nhất trước</option>
-              <option value="oldest">Cũ nhất trước</option>
-              <option value="title">Theo bảng chữ cái (A-Z)</option>
-            </select>
+              options={[
+                { value: "newest", label: "Mới nhất trước" },
+                { value: "oldest", label: "Cũ nhất trước" },
+                { value: "title", label: "Theo bảng chữ cái (A-Z)" },
+              ]}
+              className="w-52"
+            />
           </div>
         </div>
       </div>
@@ -534,48 +538,27 @@ export function AdminReviewQueue({
           </table>
         </div>
 
-        {/* Pagination Footer */}
         {totalCount > 0 && (
-          <div className="flex flex-col items-center justify-between gap-3 border-t border-neutral-100 bg-neutral-50/50 px-6 py-3.5 sm:flex-row dark:border-zinc-800/80 dark:bg-zinc-900/30">
-            <span className="text-xs text-neutral-500 dark:text-zinc-400">
-              Hiển thị{" "}
-              <span className="font-semibold text-neutral-900 dark:text-white">
-                {(page - 1) * pageSize + 1} -{" "}
-                {Math.min(page * pageSize, totalCount)}
-              </span>{" "}
-              trên tổng số{" "}
-              <span className="font-semibold text-neutral-900 dark:text-white">
-                {totalCount}
-              </span>{" "}
-              bài viết
-            </span>
-
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                leftIcon={<ChevronLeft className="size-3.5" />}
-                className="h-8 text-xs"
-              >
-                Trước
-              </Button>
-              <span className="px-2 text-xs font-semibold text-neutral-700 dark:text-zinc-300">
-                Trang {page} / {totalPages}
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => p + 1)}
-                rightIcon={<ChevronRight className="size-3.5" />}
-                className="h-8 text-xs"
-              >
-                Sau
-              </Button>
-            </div>
-          </div>
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            summary={
+              <>
+                Hiển thị{" "}
+                <span className="font-semibold text-neutral-900 dark:text-white">
+                  {(page - 1) * pageSize + 1} -{" "}
+                  {Math.min(page * pageSize, totalCount)}
+                </span>{" "}
+                trên tổng số{" "}
+                <span className="font-semibold text-neutral-900 dark:text-white">
+                  {totalCount}
+                </span>{" "}
+                bài viết
+              </>
+            }
+            className="border-t border-neutral-100 bg-neutral-50/50 px-6 py-3.5 dark:border-zinc-800/80 dark:bg-zinc-900/30"
+          />
         )}
       </div>
 

@@ -1,7 +1,8 @@
 "use client";
 
+import { TextField } from "./input";
 import * as React from "react";
-import { Check, ChevronDown, X, Search } from "lucide-react";
+import { Check, ChevronDown, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface MultiSelectOption {
@@ -165,17 +166,15 @@ export function MultiSelect({
         <div className="animate-in fade-in zoom-in-95 absolute top-full z-50 mt-1.5 max-h-60 w-full overflow-hidden rounded-2xl border border-neutral-200/90 bg-white shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
           {/* Search Input */}
           <div className="border-b border-neutral-100 p-2 dark:border-zinc-800/80">
-            <div className="relative flex items-center">
-              <Search className="absolute left-2.5 size-3.5 text-neutral-400 dark:text-zinc-500" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder={searchPlaceholder}
-                className="w-full rounded-xl bg-neutral-50 py-1.5 pr-3 pl-8 text-xs text-neutral-900 placeholder:text-neutral-400 focus:outline-hidden dark:bg-zinc-800/60 dark:text-zinc-100 dark:placeholder:text-zinc-500"
-                onClick={(e) => e.stopPropagation()}
-              />
-            </div>
+            <TextField
+              variant="search"
+              sizeVariant="sm"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              onClear={() => setSearch("")}
+              placeholder={searchPlaceholder}
+              onClick={(e) => e.stopPropagation()}
+            />
           </div>
 
           {/* Options List */}

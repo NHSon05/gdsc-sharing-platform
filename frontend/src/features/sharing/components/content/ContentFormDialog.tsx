@@ -1,5 +1,6 @@
 "use client";
 
+import { Textarea } from "@/components/ui/input";
 import { useRef, useState } from "react";
 import { BookOpen, CalendarDays, Presentation } from "lucide-react";
 import { SegmentedControl } from "@/components/ui/segmented-control";
@@ -187,13 +188,12 @@ function BlogForm({
         />
         <label className="block space-y-1 text-xs font-semibold">
           {t("sharing.summary")}
-          <textarea
+          <Textarea
             value={summary}
             onChange={(event) => setSummary(event.target.value)}
             rows={3}
             maxLength={1000}
             required
-            className="border-input bg-background focus-visible:outline-ring w-full rounded-xl border p-3 text-sm focus-visible:outline-2"
           />
         </label>
         <CoverImageField

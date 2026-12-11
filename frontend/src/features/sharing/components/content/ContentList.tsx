@@ -1,11 +1,12 @@
 "use client";
 
+import { Pagination } from "@/components/ui/pagination";
 import React from "react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ContentCard } from "./ContentCard";
 import type { ContentSummary } from "../../types/sharing.types";
 import { useTranslation } from "@/core/i18n/i18n.context";
-import { BookOpen, ChevronLeft, ChevronRight } from "lucide-react";
+import { BookOpen } from "lucide-react";
 
 interface ContentListProps {
   items?: ContentSummary[];
@@ -90,38 +91,18 @@ export function ContentList({
             key={item.id}
             content={item}
             showStatus={showStatus}
-            href={
-              showStatus
-                ? `/sharing/mine?edit=${item.id}`
-                : `/sharing/${item.slug}`
-            }
+            href={`/sharing/${item.slug}`}
           />
         ))}
       </div>
 
-      {/* Pagination Controls */}
-      {totalPages > 1 && onPageChange && (
-        <div className="flex items-center justify-center gap-2 pt-4">
-          <button
-            type="button"
-            disabled={page <= 1}
-            onClick={() => onPageChange(page - 1)}
-            className="flex size-9 cursor-pointer items-center justify-center rounded-xl border border-neutral-200 bg-white text-neutral-700 shadow-2xs hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
-          >
-            <ChevronLeft className="size-4" />
-          </button>
-          <span className="px-3 text-xs font-semibold text-neutral-600 dark:text-zinc-400">
-            Page {page} of {totalPages}
-          </span>
-          <button
-            type="button"
-            disabled={page >= totalPages}
-            onClick={() => onPageChange(page + 1)}
-            className="flex size-9 cursor-pointer items-center justify-center rounded-xl border border-neutral-200 bg-white text-neutral-700 shadow-2xs hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-40 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300 dark:hover:bg-zinc-800"
-          >
-            <ChevronRight className="size-4" />
-          </button>
-        </div>
+      {onPageChange && (
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          onPageChange={onPageChange}
+          className="pt-4"
+        />
       )}
     </div>
   );

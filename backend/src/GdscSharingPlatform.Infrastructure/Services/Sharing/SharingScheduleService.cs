@@ -164,7 +164,8 @@ public sealed class SharingScheduleService(SharingOperations op, SocialOperation
     }
     public async Task<ScheduleResponse> TransitionAsync(Guid id, ScheduleAction action, long version, string? reason, CancellationToken ct)
     {
-        await op.RequireAdminAsync(ct);
+        // Members publish their own schedules, so they may also cancel them; FindAsync enforces creator-or-Admin.
+        if (action == ScheduleAction.Cancel) await op.RequireReaderAsync(ct); else await op.RequireAdminAsync(ct);
         if (action == ScheduleAction.Cancel) await op.ValidateAsync(new CancelScheduleRequest(reason!), ct);
         await op.WriteAsync(async () =>
         {
@@ -189,7 +190,7 @@ public sealed class SharingScheduleService(SharingOperations op, SocialOperation
             if (action == ScheduleAction.Cancel) await social.NotifyScheduleAsync(schedule, true, ct);
             return true;
         }, ct);
-        return await GetAsync(id, true, ct);
+        return await GetAsync(id, op.IsAdmin, ct);
     }
     public async Task DeleteAsync(Guid id, long version, CancellationToken ct)
     {

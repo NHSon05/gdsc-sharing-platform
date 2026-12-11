@@ -1,9 +1,11 @@
 "use client";
 
+import { Dropdown } from "@/components/ui/dropdown";
+import { TextField } from "@/components/ui/input";
 import React from "react";
 import { useTranslation } from "@/core/i18n/i18n.context";
 import type { TagResponse } from "../../types/sharing.types";
-import { Search, X } from "lucide-react";
+import { X } from "lucide-react";
 
 interface ContentFilterBarProps {
   search: string;
@@ -37,54 +39,42 @@ export function ContentFilterBar({
       }`}
     >
       {/* Left: Search input */}
-      <div className="relative flex-1">
-        <Search className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-neutral-400 dark:text-zinc-500" />
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => onSearchChange(e.target.value)}
-          placeholder={t("sharing.searchPlaceholder")}
-          className="focus:border-brand focus:ring-brand dark:focus:border-brand h-10 w-full rounded-xl border border-neutral-200 bg-white pr-9 pl-10 text-sm text-neutral-900 shadow-2xs placeholder:text-neutral-400 focus:ring-1 focus:outline-hidden dark:border-zinc-800 dark:bg-zinc-900 dark:text-white dark:placeholder:text-zinc-500"
-        />
-        {search && (
-          <button
-            type="button"
-            onClick={() => onSearchChange("")}
-            className="hover:text-brand dark:hover:text-brand absolute top-1/2 right-3 -translate-y-1/2 text-neutral-400 dark:text-zinc-500"
-          >
-            <X className="size-4" />
-          </button>
-        )}
-      </div>
+      <TextField
+        variant="search"
+        sizeVariant="sm"
+        value={search}
+        onChange={(e) => onSearchChange(e.target.value)}
+        onClear={() => onSearchChange("")}
+        placeholder={t("sharing.searchPlaceholder")}
+        className="flex-1"
+      />
 
       {/* Right: Tag and Sort dropdowns */}
       <div className="flex flex-wrap items-center gap-2">
-        {/* Tag selector */}
-        <select
+        <Dropdown
+          label={t("sharing.selectTags")}
           value={selectedTagId ?? ""}
-          onChange={(e) => onTagChange(e.target.value || undefined)}
-          className="focus:border-brand dark:focus:border-brand h-10 rounded-xl border border-neutral-200 bg-white px-3 text-xs font-medium text-neutral-700 shadow-2xs focus:outline-hidden dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300"
-        >
-          <option value="">{t("sharing.selectTags")} (All)</option>
-          {tags.map((tag) => (
-            <option key={tag.id} value={tag.id}>
-              {tag.name}
-            </option>
-          ))}
-        </select>
+          onValueChange={(value) => onTagChange(value || undefined)}
+          options={[
+            { value: "", label: `${t("sharing.selectTags")} (All)` },
+            ...tags.map((tag) => ({ value: tag.id, label: tag.name })),
+          ]}
+          className="w-44"
+        />
 
-        {/* Sort selector */}
-        <select
+        <Dropdown
+          label="Sort"
           value={sort}
-          onChange={(e) =>
-            onSortChange(e.target.value as "newest" | "oldest" | "title")
+          onValueChange={(value) =>
+            onSortChange(value as "newest" | "oldest" | "title")
           }
-          className="focus:border-brand dark:focus:border-brand h-10 rounded-xl border border-neutral-200 bg-white px-3 text-xs font-medium text-neutral-700 shadow-2xs focus:outline-hidden dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-300"
-        >
-          <option value="newest">Newest First</option>
-          <option value="oldest">Oldest First</option>
-          <option value="title">Title (A-Z)</option>
-        </select>
+          options={[
+            { value: "newest", label: "Newest First" },
+            { value: "oldest", label: "Oldest First" },
+            { value: "title", label: "Title (A-Z)" },
+          ]}
+          className="w-40"
+        />
 
         {/* Reset button if filters active */}
         {hasFilters && (

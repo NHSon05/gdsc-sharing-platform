@@ -4,7 +4,6 @@ import {
   BookOpen,
   Bookmark,
   CalendarDays,
-  FolderKanban,
   GraduationCap,
   House,
   Map,
@@ -25,7 +24,6 @@ export const MAIN_NAV_ITEMS: SidebarNavItemConfig[] = [
   { titleKey: "sidebar.learning", href: "/learning", icon: GraduationCap },
   { titleKey: "sidebar.schedule", href: "/schedule", icon: CalendarDays },
   { titleKey: "sidebar.memberDirectory", href: "/members", icon: Users },
-  { titleKey: "sharing.myContents", href: "/sharing/mine", icon: FolderKanban },
   { titleKey: "sharing.saved", href: "/sharing/saved", icon: Bookmark },
 ];
 

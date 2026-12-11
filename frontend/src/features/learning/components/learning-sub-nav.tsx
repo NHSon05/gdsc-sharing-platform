@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { Search, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { TextField } from "@/components/ui/input";
 import { useTranslation } from "@/core/i18n/i18n.context";
 
@@ -62,13 +62,11 @@ export function LearningSubNav({
         </nav>
 
         <TextField
-          type="search"
+          variant="search"
           value={searchTerm}
           onChange={(event) => onSearchChange(event.target.value)}
           placeholder={t("learning.searchPlaceholder")}
           aria-label={t("learning.searchPlaceholder")}
-          startIcon={<Search aria-hidden="true" className="size-4" />}
-          clearable
           onClear={() => onSearchChange("")}
           className="w-full sm:w-64 lg:w-80"
         />

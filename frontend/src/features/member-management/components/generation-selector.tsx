@@ -1,5 +1,6 @@
 "use client";
 
+import { Dropdown } from "@/components/ui/dropdown";
 import React from "react";
 import { useGenerationsQuery } from "../hooks/use-lookup-queries";
 import { useTranslation } from "@/core/i18n/i18n.context";
@@ -26,22 +27,19 @@ export function GenerationSelector({
 
   return (
     <div className={cn("relative w-full", className)}>
-      <select
+      <Dropdown
+        label={t("memberManagement.selectGen")}
         value={value}
-        onChange={(e) => onChange(e.target.value)}
+        onValueChange={onChange}
+        placeholder={
+          isLoading ? "Đang tải nhiệm kỳ..." : t("memberManagement.selectGen")
+        }
+        options={generations.map((gen) => ({
+          value: gen.id,
+          label: `${gen.name || `Gen ${gen.number}`}${gen.isActive ? "" : " (Inactive)"}`,
+        }))}
         disabled={disabled || isLoading}
-        className="focus:border-brand focus:ring-brand/20 w-full appearance-none rounded-2xl border border-neutral-200/90 bg-white px-3.5 py-2.5 text-xs font-medium text-neutral-900 transition-all focus:ring-2 focus:outline-hidden disabled:opacity-50 dark:border-zinc-800 dark:bg-zinc-900/90 dark:text-zinc-100"
-      >
-        <option value="">
-          {isLoading ? "Đang tải nhiệm kỳ..." : t("memberManagement.selectGen")}
-        </option>
-        {generations.map((gen) => (
-          <option key={gen.id} value={gen.id}>
-            {gen.name || `Gen ${gen.number}`}{" "}
-            {!gen.isActive ? " (Inactive)" : ""}
-          </option>
-        ))}
-      </select>
+      />
     </div>
   );
 }

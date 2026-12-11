@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState } from "react";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   ContentFilterBar,
@@ -12,7 +11,7 @@ import {
 } from "@/features/sharing";
 import { useTranslation } from "@/core/i18n/i18n.context";
 import { Button } from "@/components/ui/button";
-import { Plus, FolderKanban, Sparkles } from "lucide-react";
+import { Plus, Sparkles } from "lucide-react";
 
 export default function SharingPage() {
   const { t } = useTranslation();

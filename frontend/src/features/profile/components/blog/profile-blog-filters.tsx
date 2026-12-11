@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Layers, CheckCircle2, Clock, FileEdit, Archive } from "lucide-react";
+import { Layers, CheckCircle2, FileEdit, Archive } from "lucide-react";
 import type { SharingContentStatus } from "@/features/sharing";
 
 export type BlogFilterStatus = "ALL" | SharingContentStatus;
@@ -21,7 +21,6 @@ const FILTER_TABS: {
 }[] = [
   { id: "ALL", label: "Tất cả bài viết", icon: Layers },
   { id: "Published", label: "Đã xuất bản", icon: CheckCircle2 },
-  { id: "PendingReview", label: "Chờ kiểm duyệt", icon: Clock },
   { id: "Draft", label: "Bản nháp", icon: FileEdit },
   { id: "Archived", label: "Đã lưu trữ", icon: Archive },
 ];
@@ -57,18 +56,6 @@ export function ProfileBlogFilters({
           );
         })}
       </div>
-
-      {/* Search Input */}
-      {/* <div className="relative w-full sm:max-w-xs">
-        <Search className="absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-neutral-400 dark:text-zinc-500" />
-        <input
-          type="text"
-          value={searchTerm}
-          onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Tìm theo tiêu đề bài viết..."
-          className="focus:border-brand w-full rounded-xl border border-neutral-200/90 bg-neutral-50/50 py-1.5 pr-3 pl-8 text-xs text-neutral-900 placeholder:text-neutral-400 focus:bg-white focus:outline-hidden dark:border-zinc-800 dark:bg-zinc-900/90 dark:text-zinc-100"
-        />
-      </div> */}
     </div>
   );
 }

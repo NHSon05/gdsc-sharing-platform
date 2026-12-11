@@ -7,22 +7,15 @@ import {
   usePublishScheduleMutation,
   useStartScheduleMutation,
   useCompleteScheduleMutation,
-  useCancelScheduleMutation,
   useDeleteScheduleMutation,
   StatusBadge,
   DeliveryModeBadge,
   ScheduleFormDialog,
+  CancelScheduleDialog,
   type ScheduleResponse,
 } from "@/features/sharing";
 import { useTranslation } from "@/core/i18n/i18n.context";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
 import {
   Clock,
   Plus,
@@ -58,7 +51,6 @@ export function AdminSchedulesView({
   const publishMutation = usePublishScheduleMutation();
   const startMutation = useStartScheduleMutation();
   const completeMutation = useCompleteScheduleMutation();
-  const cancelMutation = useCancelScheduleMutation();
   const deleteMutation = useDeleteScheduleMutation();
 
   const [feedbackError, setFeedbackError] = useState<string | null>(null);
@@ -67,11 +59,7 @@ export function AdminSchedulesView({
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingSchedule, setEditingSchedule] =
     useState<ScheduleResponse | null>(null);
-  const [cancelDialog, setCancelDialog] = useState<{
-    isOpen: boolean;
-    item: ScheduleResponse | null;
-    reason: string;
-  }>({ isOpen: false, item: null, reason: "" });
+  const [cancelling, setCancelling] = useState<ScheduleResponse | null>(null);
 
   const schedules = pageData?.items || [];
 
@@ -126,28 +114,6 @@ export function AdminSchedulesView({
         setFeedbackError(t("sharing.concurrencyError"));
       } else {
         setFeedbackError(apiErr?.message || "Failed to complete schedule.");
-      }
-    }
-  };
-
-  const handleConfirmCancel = async () => {
-    const { item, reason } = cancelDialog;
-    if (!item || !reason.trim()) return;
-
-    setFeedbackError(null);
-    try {
-      await cancelMutation.mutateAsync({
-        id: item.id,
-        request: { reason: reason.trim() },
-        version: item.version,
-      });
-      setCancelDialog({ isOpen: false, item: null, reason: "" });
-    } catch (err: unknown) {
-      const apiErr = err as { status?: number; message?: string } | undefined;
-      if (apiErr?.status === 412) {
-        setFeedbackError(t("sharing.concurrencyError"));
-      } else {
-        setFeedbackError(apiErr?.message || "Failed to cancel schedule.");
       }
     }
   };
@@ -313,9 +279,7 @@ export function AdminSchedulesView({
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() =>
-                      setCancelDialog({ isOpen: true, item, reason: "" })
-                    }
+                    onClick={() => setCancelling(item)}
                   >
                     <XCircle className="mr-1.5 size-3.5 text-rose-500" />
                     <span>Cancel</span>
@@ -336,58 +300,10 @@ export function AdminSchedulesView({
         </div>
       )}
 
-      {/* Cancel Dialog */}
-      <Dialog
-        open={cancelDialog.isOpen}
-        onOpenChange={(open) =>
-          !open && setCancelDialog({ isOpen: false, item: null, reason: "" })
-        }
-      >
-        <DialogContent className="max-w-md p-6">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-base font-bold text-neutral-900 dark:text-white">
-              <XCircle className="size-4 text-rose-500" />
-              <span>Cancel Session</span>
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-3 pt-2">
-            <p className="text-xs text-neutral-500 dark:text-zinc-400">
-              Please enter the reason for cancelling this session.
-            </p>
-            <textarea
-              value={cancelDialog.reason}
-              onChange={(e) =>
-                setCancelDialog((prev) => ({
-                  ...prev,
-                  reason: e.target.value,
-                }))
-              }
-              placeholder="e.g. Speaker unavailable, rescheduled..."
-              rows={3}
-              className="w-full rounded-xl border border-neutral-200 bg-white p-3 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-400 focus:outline-hidden dark:border-zinc-800 dark:bg-zinc-900 dark:text-white dark:placeholder:text-zinc-500"
-              required
-            />
-          </div>
-          <DialogFooter className="mt-4 flex justify-end gap-2">
-            <Button
-              variant="outline"
-              onClick={() =>
-                setCancelDialog({ isOpen: false, item: null, reason: "" })
-              }
-            >
-              Back
-            </Button>
-            <Button
-              loading={cancelMutation.isPending}
-              variant="destructive"
-              disabled={!cancelDialog.reason.trim() || cancelMutation.isPending}
-              onClick={handleConfirmCancel}
-            >
-              Confirm Cancel
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <CancelScheduleDialog
+        schedule={cancelling}
+        onClose={() => setCancelling(null)}
+      />
 
       {/* Form Dialog for Create / Edit */}
       {isFormOpen && (

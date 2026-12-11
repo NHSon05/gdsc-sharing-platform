@@ -1,5 +1,6 @@
 "use client";
 
+import { TextField } from "@/components/ui/input";
 import React, { useState, useMemo } from "react";
 import { format, isSameDay, isToday, isTomorrow } from "date-fns";
 import type { ScheduleResponse } from "../../types/sharing.types";
@@ -9,7 +10,6 @@ import {
   Calendar as CalendarIcon,
   CalendarDays,
   Plus,
-  Search,
   X,
   RotateCcw,
 } from "lucide-react";
@@ -238,25 +238,15 @@ export function ScheduleListView({
         {/* Search & Quick Status Filter Bar */}
         <div className="flex flex-col gap-3 @2xl/schedule:flex-row @2xl/schedule:flex-wrap @2xl/schedule:items-center @2xl/schedule:justify-between">
           {/* Search Input */}
-          <div className="relative max-w-md min-w-0 flex-1">
-            <Search className="absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-neutral-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Tìm kiếm theo tiêu đề, diễn giả, địa điểm..."
-              className="focus:border-brand focus:ring-brand w-full rounded-xl border border-neutral-200/80 bg-neutral-50/50 py-2 pr-8 pl-9.5 text-xs placeholder:text-neutral-400 focus:bg-white focus:ring-1 focus:outline-none dark:border-zinc-800 dark:bg-zinc-900/50 dark:placeholder:text-zinc-500 dark:focus:bg-zinc-900"
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery("")}
-                className="absolute top-1/2 right-2.5 -translate-y-1/2 text-neutral-400 hover:text-neutral-600 dark:hover:text-zinc-200"
-              >
-                <X className="size-3.5" />
-              </button>
-            )}
-          </div>
+          <TextField
+            variant="search"
+            sizeVariant="sm"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            onClear={() => setSearchQuery("")}
+            placeholder="Tìm kiếm theo tiêu đề, diễn giả, địa điểm..."
+            className="max-w-md min-w-0 flex-1"
+          />
 
           {/* Quick Filter Tabs: All | Upcoming | Live | Past */}
           <div className="flex flex-wrap items-center rounded-xl border border-neutral-200/80 bg-neutral-100/70 p-0.5 text-xs font-semibold dark:border-zinc-800 dark:bg-zinc-900">

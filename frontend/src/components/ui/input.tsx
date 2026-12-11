@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { X } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { Button } from "./button";
 import { cn } from "@/lib/utils";
 
@@ -33,6 +33,8 @@ export interface TextFieldProps extends Omit<
   trailingValue?: string | { label: string; onClick?: () => void };
   /** Input size */
   sizeVariant?: "sm" | "md" | "lg";
+  /** "search" adds a search icon, a clear button and the muted search surface */
+  variant?: "default" | "search";
 }
 
 const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
@@ -51,6 +53,7 @@ const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
       onClear,
       trailingValue,
       sizeVariant = "md",
+      variant = "default",
       disabled,
       value,
       defaultValue,
@@ -61,6 +64,11 @@ const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
     },
     ref
   ) => {
+    const isSearch = variant === "search";
+    const leadingIcon =
+      startIcon ??
+      (isSearch ? <Search aria-hidden="true" className="size-4" /> : null);
+    const canClear = clearable || isSearch;
     const generatedId = React.useId();
     const id = customId || generatedId;
 
@@ -151,7 +159,7 @@ const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
               "border-neutral-300/90 bg-white shadow-2xs hover:border-neutral-400 dark:border-zinc-800 dark:bg-zinc-900/90 dark:hover:border-zinc-700",
             !isError &&
               !disabled &&
-              props.type === "search" &&
+              isSearch &&
               "border-neutral-200 bg-neutral-100/80 dark:bg-zinc-900",
             // Focus state (Brand glow per design system)
             !isError &&
@@ -167,7 +175,7 @@ const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
           )}
         >
           {/* Leading / Prefix Icon */}
-          {startIcon && (
+          {leadingIcon && (
             <div
               className={cn(
                 "mr-2.5 flex shrink-0 items-center justify-center motion-safe:transition-colors",
@@ -178,7 +186,7 @@ const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
                     : "text-muted-foreground group-focus-within/field:text-brand"
               )}
             >
-              {startIcon}
+              {leadingIcon}
             </div>
           )}
 
@@ -215,8 +223,14 @@ const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
               value={currentValue}
               onChange={handleChange}
               placeholder={placeholder}
+              type={isSearch ? "search" : undefined}
+              aria-label={
+                isSearch && !label ? placeholder : props["aria-label"]
+              }
               className={cn(
                 "text-md w-full border-none bg-transparent p-0 font-normal shadow-none outline-none motion-safe:transition-colors",
+                // Our clear button replaces the browser's native one.
+                "[&::-webkit-search-cancel-button]:appearance-none",
                 // Text colors
                 isError
                   ? "text-rose-900 placeholder:text-rose-400/80 dark:text-rose-100 dark:placeholder:text-rose-400/60"
@@ -233,7 +247,7 @@ const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
           {/* Suffix Actions & Clear Button Slot */}
           <div className="ml-2 flex shrink-0 items-center gap-1.5">
             {/* Quick Clear (x) Button */}
-            {clearable && hasValue && !disabled && (
+            {canClear && hasValue && !disabled && (
               <Button
                 type="button"
                 size="icon-sm"
@@ -356,4 +370,21 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
 
 Input.displayName = "Input";
 
-export { Input, TextField };
+/** Multi-line counterpart of Input with the same border, focus and invalid styling. */
+const Textarea = React.forwardRef<
+  HTMLTextAreaElement,
+  React.ComponentProps<"textarea">
+>(({ className, ...props }, ref) => (
+  <textarea
+    ref={ref}
+    className={cn(
+      "focus-visible:border-brand focus-visible:ring-brand/15 dark:focus-visible:ring-brand/20 w-full min-w-0 rounded-xl border border-neutral-300/90 bg-white px-3.5 py-2.5 text-sm text-neutral-900 outline-none placeholder:text-neutral-500 focus-visible:ring-3 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-rose-500 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-100 dark:placeholder:text-zinc-400",
+      className
+    )}
+    {...props}
+  />
+));
+
+Textarea.displayName = "Textarea";
+
+export { Input, Textarea, TextField };

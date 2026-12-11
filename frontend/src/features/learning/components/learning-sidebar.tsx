@@ -2,7 +2,6 @@
 
 import React, { useState, useMemo } from "react";
 import {
-  Search,
   ChevronLeft,
   ChevronRight,
   Monitor,
@@ -275,12 +274,11 @@ export function LearningSidebar({
           </button>
 
           <TextField
-            type="search"
+            variant="search"
             value={filterText}
             onChange={(event) => setFilterText(event.target.value)}
             placeholder={t("learning.filterCategoriesPlaceholder")}
             aria-label={t("learning.filterCategoriesPlaceholder")}
-            startIcon={<Search aria-hidden="true" className="size-4" />}
             className="mt-3"
           />
 

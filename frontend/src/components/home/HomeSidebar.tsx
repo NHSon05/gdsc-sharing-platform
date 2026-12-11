@@ -8,7 +8,6 @@ import {
   ArrowUpRight,
   BookOpen,
   CalendarDays,
-  FileText,
   MapPin,
   Plus,
   ShieldCheck,
@@ -54,7 +53,7 @@ function UpcomingSessions() {
     .slice(0, 3);
 
   return (
-    <section className={panel} aria-label="Upcoming sharing sessions">
+    <section className={panel} aria-label="Upcoming">
       <div className="border-border/75 flex flex-wrap items-start justify-between gap-2 border-b pb-3">
         <h2 className="flex items-center gap-2 text-sm leading-snug font-bold">
           <CalendarDays
@@ -235,7 +234,6 @@ function QuickShortcuts() {
   const user = useSessionStore(selectCurrentUser);
   const isAdmin = user?.roles.includes("Admin");
   const links = [
-    { href: "/sharing/mine", label: t("sharing.myContents"), icon: FileText },
     {
       href: "/schedule",
       label: t("sharing.scheduleTitle"),

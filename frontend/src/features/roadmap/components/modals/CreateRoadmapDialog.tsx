@@ -1,5 +1,6 @@
 "use client";
 
+import { Dropdown } from "@/components/ui/dropdown";
 import React, { useState } from "react";
 import {
   Dialog,
@@ -148,38 +149,39 @@ export function CreateRoadmapDialog({
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-neutral-700 dark:text-zinc-300">
+                <span className="block text-xs font-semibold text-neutral-700 dark:text-zinc-300">
                   Category *
-                </label>
-                <select
+                </span>
+                <Dropdown
+                  label="Category"
                   value={categoryId}
-                  onChange={(e) => setCategoryId(e.target.value)}
-                  className="mt-1 h-9 w-full rounded-xl border border-neutral-200 bg-white px-3 text-xs dark:border-zinc-800 dark:bg-zinc-900"
+                  onValueChange={setCategoryId}
+                  placeholder="Select category..."
+                  options={categories.map((cat) => ({
+                    value: cat.id,
+                    label: cat.name,
+                  }))}
                   required
-                >
-                  <option value="">Select category...</option>
-                  {categories.map((cat) => (
-                    <option key={cat.id} value={cat.id}>
-                      {cat.name}
-                    </option>
-                  ))}
-                </select>
+                  className="mt-1 h-9 text-xs"
+                />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-neutral-700 dark:text-zinc-300">
+                <span className="block text-xs font-semibold text-neutral-700 dark:text-zinc-300">
                   Level *
-                </label>
-                <select
+                </span>
+                <Dropdown
+                  label="Level"
                   value={level}
-                  onChange={(e) => setLevel(e.target.value as RoadmapLevel)}
-                  className="mt-1 h-9 w-full rounded-xl border border-neutral-200 bg-white px-3 text-xs dark:border-zinc-800 dark:bg-zinc-900"
-                >
-                  <option value="Beginner">Beginner</option>
-                  <option value="Intermediate">Intermediate</option>
-                  <option value="Advanced">Advanced</option>
-                  <option value="AllLevels">All Levels</option>
-                </select>
+                  onValueChange={(value) => setLevel(value as RoadmapLevel)}
+                  options={[
+                    { value: "Beginner", label: "Beginner" },
+                    { value: "Intermediate", label: "Intermediate" },
+                    { value: "Advanced", label: "Advanced" },
+                    { value: "AllLevels", label: "All Levels" },
+                  ]}
+                  className="mt-1 h-9 text-xs"
+                />
               </div>
             </div>
 

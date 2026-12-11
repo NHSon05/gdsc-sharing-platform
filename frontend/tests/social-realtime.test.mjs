@@ -268,6 +268,8 @@ test("an open comment edit submits the version captured when editing started", a
       },
     },
     "@/components/ui/button": { Button: "button" },
+    "@/components/ui/input": { Textarea: "textarea" },
+    "@/components/ui/dropdown": { Dropdown: "div" },
     "@/features/sharing": { MarkdownViewer: "div" },
     "@/core/session/session.store": {
       useSessionStore: (select) => select({ user: { id, roles: ["Member"] } }),

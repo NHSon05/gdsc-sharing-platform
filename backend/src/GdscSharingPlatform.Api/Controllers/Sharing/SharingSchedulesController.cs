@@ -19,10 +19,13 @@ public sealed class SharingSchedulesController(ISharingScheduleService service) 
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<ScheduleResponse>> Get(Guid id, CancellationToken ct)
     { var result = await service.GetAsync(id, false, ct); ETag(result.Version); return Ok(result); }
-    [HttpPost]
+    [HttpPost, EnableRateLimiting("sharing-submit")]
     [ProducesResponseType(typeof(ScheduleResponse), 201)]
     public async Task<ActionResult<ScheduleResponse>> Create(ScheduleRequest request, CancellationToken ct, [FromQuery] bool publish = false)
     { var result = await service.CreateAsync(request, ct, publish); ETag(result.Version); return CreatedAtAction(nameof(Get), new { id = result.Id }, result); }
+    [HttpPost("{id:guid}/cancel"), EnableRateLimiting("sharing-submit")]
+    public async Task<ActionResult<ScheduleResponse>> Cancel(Guid id, CancelScheduleRequest request, CancellationToken ct)
+    { var result = await service.TransitionAsync(id, ScheduleAction.Cancel, Version(), request.Reason, ct); ETag(result.Version); return Ok(result); }
     [HttpPatch("{id:guid}")]
     public async Task<ActionResult<ScheduleResponse>> Update(Guid id, ScheduleRequest request, CancellationToken ct)
     { var result = await service.UpdateAsync(id, request, Version(), ct); ETag(result.Version); return Ok(result); }

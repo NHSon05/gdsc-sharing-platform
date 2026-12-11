@@ -1,5 +1,6 @@
 "use client";
 
+import { Pagination } from "@/components/ui/pagination";
 import React, { useState } from "react";
 import {
   useMineContentsQuery,
@@ -169,36 +170,13 @@ export function ProfileBlogSection({
             ))}
           </div>
 
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between border-t border-neutral-100 pt-4 dark:border-zinc-800">
-              <span className="text-xs text-neutral-500 dark:text-zinc-400">
-                Hiển thị trang {page} / {totalPages} (Tổng cộng {totalCount} bài
-                viết)
-              </span>
-
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="h-8 text-xs"
-                >
-                  Trước
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={page >= totalPages}
-                  onClick={() => setPage((p) => p + 1)}
-                  className="h-8 text-xs"
-                >
-                  Sau
-                </Button>
-              </div>
-            </div>
-          )}
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            onPageChange={setPage}
+            summary={`Hiển thị trang ${page} / ${totalPages} (Tổng cộng ${totalCount} bài viết)`}
+            className="border-t border-neutral-100 pt-4 dark:border-zinc-800"
+          />
         </div>
       )}
 

@@ -25,6 +25,7 @@ import {
   Check,
 } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useTranslation } from "@/core/i18n/i18n.context";
 import { cn } from "@/lib/utils";
 
@@ -307,8 +308,8 @@ export function EventCalendar({
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Control Header Bar */}
         <div className="flex flex-col gap-4 border-b border-neutral-200/80 pb-5 @2xl/schedule:flex-row @2xl/schedule:flex-wrap @2xl/schedule:items-center @2xl/schedule:justify-between dark:border-zinc-800/80">
-          {/* Left Month & Nav Buttons */}
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          {/* Month, nav buttons and the page's own actions (e.g. Calendar/List toggle) on one row */}
+          <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-2">
             <h2 className="text-xl font-bold tracking-tight text-neutral-900 sm:text-2xl dark:text-white">
               {format(activeDate, "MMMM yyyy")}
             </h2>
@@ -340,30 +341,21 @@ export function EventCalendar({
                 <ChevronRight className="size-6" />
               </button>
             </div>
+            {headerActions && <div className="ml-auto">{headerActions}</div>}
           </div>
 
-          {/* Right Controls: View Mode Pill Group + Header Actions (e.g. Calendar/List Toggle) */}
+          {/* View Mode Pill Group */}
           <div className="flex flex-wrap items-center gap-2.5">
-            {/* View Mode Pill Group: Day | Week | Month | Year */}
-            <div className="flex flex-wrap items-center rounded-2xl border border-neutral-200/80 bg-neutral-100/80 p-1 dark:border-zinc-800 dark:bg-zinc-900">
-              {viewModes.map((vm) => (
-                <button
-                  key={vm.key}
-                  type="button"
-                  onClick={() => handleViewModeChange(vm.key)}
-                  className={cn(
-                    "cursor-pointer rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all duration-150",
-                    activeViewMode === vm.key
-                      ? "text-brand dark:text-brand-hover bg-white font-bold shadow-xs dark:bg-zinc-800"
-                      : "text-neutral-500 hover:text-neutral-900 dark:text-zinc-400 dark:hover:text-white"
-                  )}
-                >
-                  {vm.label}
-                </button>
-              ))}
-            </div>
-
-            {headerActions}
+            <SegmentedControl
+              label="Calendar range"
+              value={activeViewMode}
+              onValueChange={handleViewModeChange}
+              options={viewModes.map((vm) => ({
+                value: vm.key,
+                label: vm.label,
+                text: vm.label,
+              }))}
+            />
           </div>
         </div>
 

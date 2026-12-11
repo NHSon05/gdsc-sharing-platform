@@ -11,6 +11,7 @@ import {
   ScheduleFilterSidebar,
   ScheduleDetailDialog,
   ScheduleFormDialog,
+  CancelScheduleDialog,
   useSchedulesQuery,
   useScheduleDetailQuery,
 } from "@/features/sharing";
@@ -118,6 +119,7 @@ export default function SchedulePage() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingSchedule, setEditingSchedule] =
     useState<ScheduleResponse | null>(null);
+  const [cancelling, setCancelling] = useState<ScheduleResponse | null>(null);
 
   // Auto-open schedule if ?id=xyz in searchParams
   const { data: linkedSchedule } = useScheduleDetailQuery(
@@ -216,10 +218,16 @@ export default function SchedulePage() {
         isOpen={Boolean(activeSchedule)}
         onClose={closeDetails}
         onEdit={handleEdit}
+        onCancel={setCancelling}
         canManage={
           isAdmin ||
           (Boolean(user) && activeSchedule?.createdByUserId === user?.id)
         }
+      />
+
+      <CancelScheduleDialog
+        schedule={cancelling}
+        onClose={() => setCancelling(null)}
       />
 
       {/* Form Dialog for Create / Edit */}

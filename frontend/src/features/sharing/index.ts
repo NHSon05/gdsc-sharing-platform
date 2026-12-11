@@ -32,13 +32,13 @@ export * from "./components/content/ContentCard";
 export * from "./components/content/ContentList";
 export * from "./components/content/ContentFilterBar";
 export * from "./components/content/ContentFormDialog";
-export * from "./components/content/MyContentsManager";
 export * from "./components/content/AdminReviewQueue";
 
 export * from "./components/schedule/ScheduleCard";
 export * from "./components/schedule/ScheduleListView";
 export * from "./components/schedule/ScheduleCalendarView";
 export * from "./components/schedule/ScheduleDetailDialog";
+export * from "./components/schedule/CancelScheduleDialog";
 export * from "./components/schedule/ScheduleFormDialog";
 export * from "./components/schedule/ScheduleFilterSidebar";
 export * from "./components/schedule/AdminSchedulesView";

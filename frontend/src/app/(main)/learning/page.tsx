@@ -1,5 +1,6 @@
 "use client";
 
+import { Pagination } from "@/components/ui/pagination";
 import React, { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
@@ -13,7 +14,7 @@ import {
   type InterviewQuestionSummary,
 } from "@/features/learning";
 import { Button } from "@/components/ui/button";
-import { AlertCircle, ChevronLeft, ChevronRight } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { useTranslation } from "@/core/i18n/i18n.context";
 
 type LearningFilters = {
@@ -236,50 +237,17 @@ function LearningPageContent() {
                 );
               })}
 
-              {/* Pagination Controls */}
-              {totalPages > 1 && (
-                <div className="border-border mt-8 flex items-center justify-between border-t pt-4">
-                  <span className="text-xs text-neutral-500 dark:text-zinc-400">
-                    {t("learning.pageIndicator")
-                      .replace("{page}", String(currentPage))
-                      .replace("{totalPages}", String(totalPages))}
-                  </span>
-
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={currentPage <= 1}
-                      onClick={() =>
-                        setFilters((previous) => ({
-                          ...previous,
-                          page: previous.page - 1,
-                        }))
-                      }
-                      className="h-8 text-xs font-semibold"
-                    >
-                      <ChevronLeft className="mr-1 size-3.5" />
-                      <span>{t("learning.previous")}</span>
-                    </Button>
-
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={currentPage >= totalPages}
-                      onClick={() =>
-                        setFilters((previous) => ({
-                          ...previous,
-                          page: previous.page + 1,
-                        }))
-                      }
-                      className="h-8 text-xs font-semibold"
-                    >
-                      <span>{t("learning.next")}</span>
-                      <ChevronRight className="ml-1 size-3.5" />
-                    </Button>
-                  </div>
-                </div>
-              )}
+              <Pagination
+                page={currentPage}
+                totalPages={totalPages}
+                onPageChange={(page) =>
+                  setFilters((previous) => ({ ...previous, page }))
+                }
+                summary={t("learning.pageIndicator")
+                  .replace("{page}", String(currentPage))
+                  .replace("{totalPages}", String(totalPages))}
+                className="border-border mt-8 border-t pt-4"
+              />
             </div>
           )}
         </section>

@@ -7,6 +7,9 @@ namespace GdscSharingPlatform.Application.Features.Sharing;
 
 public static class SharingRules
 {
+    // Long sessions block every other schedule of their presenters (overlap check), so cap them.
+    public static TimeSpan MaxDuration(SharingType type) => type == SharingType.Event ? TimeSpan.FromDays(7) : TimeSpan.FromHours(24);
+
     public static bool HttpUrl(string? value) => value is not null && value.Length <= 2048
         && Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https"
         && !string.IsNullOrEmpty(uri.Host) && string.IsNullOrEmpty(uri.UserInfo) && !value.Any(char.IsControl);
@@ -132,6 +135,8 @@ public sealed class ScheduleRequestValidator : AbstractValidator<ScheduleRequest
         RuleFor(x => x.SharingType).IsInEnum(); RuleFor(x => x.DeliveryMode).IsInEnum();
         RuleFor(x => x.TimeZoneId).NotEmpty().MaximumLength(100);
         RuleFor(x => x.StartsAtLocal).NotEmpty(); RuleFor(x => x.EndsAtLocal).GreaterThan(x => x.StartsAtLocal);
+        RuleFor(x => x.EndsAtLocal).Must((x, end) => end - x.StartsAtLocal <= SharingRules.MaxDuration(x.SharingType))
+            .WithMessage(x => $"A {x.SharingType} can last at most {SharingRules.MaxDuration(x.SharingType).TotalHours:0} hours.");
         RuleFor(x => x.Location).MaximumLength(500).NotEmpty().When(x => x.DeliveryMode is DeliveryMode.Offline or DeliveryMode.Hybrid);
         RuleFor(x => x.Location).MaximumLength(500);
         RuleFor(x => x.MeetingUrl).Must(x => x is null || SharingRules.HttpUrl(x));

@@ -1,7 +1,8 @@
 "use client";
 
+import { Dropdown } from "@/components/ui/dropdown";
+import { Input, Textarea } from "@/components/ui/input";
 import { useRef, useState } from "react";
-import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DialogFooter } from "@/components/ui/dialog";
 import { TextField } from "@/components/ui/input";
@@ -21,8 +22,6 @@ import {
 } from "./ScheduleAudienceFields";
 
 const modes: DeliveryMode[] = ["Offline", "Online", "Hybrid"];
-const fieldClass =
-  "w-full rounded-xl border border-input bg-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-ring";
 
 function httpUrl(value: string) {
   try {
@@ -179,8 +178,7 @@ export function TimedPostForm({
         />
         <label className="block space-y-1 text-xs font-semibold">
           {t("sharing.summary")}
-          <textarea
-            className={fieldClass}
+          <Textarea
             value={summary}
             onChange={(event) => setSummary(event.target.value)}
             rows={3}
@@ -221,9 +219,8 @@ export function TimedPostForm({
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="space-y-1 text-xs font-semibold">
               {t("sharing.startsAt")}
-              <input
+              <Input
                 type="datetime-local"
-                className={fieldClass}
                 value={start}
                 onChange={(event) => setStart(event.target.value)}
                 required
@@ -231,9 +228,8 @@ export function TimedPostForm({
             </label>
             <label className="space-y-1 text-xs font-semibold">
               {t("sharing.endsAt")}
-              <input
+              <Input
                 type="datetime-local"
-                className={fieldClass}
                 value={end}
                 min={start || undefined}
                 onChange={(event) => setEnd(event.target.value)}
@@ -246,33 +242,24 @@ export function TimedPostForm({
           </p>
         </div>
         <div className="grid items-start gap-3 sm:grid-cols-2">
-          <label className="flex min-w-0 flex-col">
+          <div className="flex min-w-0 flex-col">
             <span className="text-foreground mb-1.5 text-xs font-medium tracking-tight md:text-sm">
               {t("sharing.deliveryMode")}
             </span>
-            <span className="relative">
-              <select
-                className="text-md text-foreground focus:border-brand focus:ring-brand/15 dark:focus:ring-brand/20 h-11 w-full appearance-none rounded-xl border border-neutral-300/90 bg-white pr-10 pl-3.5 shadow-2xs outline-none hover:border-neutral-400 focus:ring-3 disabled:cursor-not-allowed disabled:opacity-60 dark:border-zinc-800 dark:bg-zinc-900/90 dark:hover:border-zinc-700"
-                value={mode}
-                onChange={(event) => {
-                  const selectedMode = modes.find(
-                    (item) => item === event.target.value
-                  );
-                  if (selectedMode) setMode(selectedMode);
-                }}
-              >
-                {modes.map((item) => (
-                  <option key={item} value={item}>
-                    {t(`sharing.composer.${item}`)}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                aria-hidden="true"
-                className="text-muted-foreground pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2"
-              />
-            </span>
-          </label>
+            <Dropdown
+              label={t("sharing.deliveryMode")}
+              value={mode}
+              onValueChange={(value) => {
+                const selectedMode = modes.find((item) => item === value);
+                if (selectedMode) setMode(selectedMode);
+              }}
+              options={modes.map((item) => ({
+                value: item,
+                label: t(`sharing.composer.${item}`),
+              }))}
+              className="h-11"
+            />
+          </div>
           {mode !== "Online" && (
             <TextField
               label={t("sharing.location")}

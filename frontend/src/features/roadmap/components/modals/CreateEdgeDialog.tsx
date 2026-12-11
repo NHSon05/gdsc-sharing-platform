@@ -1,5 +1,6 @@
 "use client";
 
+import { Dropdown } from "@/components/ui/dropdown";
 import React, { useState } from "react";
 import {
   Dialog,
@@ -95,80 +96,81 @@ export function CreateEdgeDialog({
             )}
 
             <div>
-              <label className="block text-xs font-semibold text-neutral-700 dark:text-zinc-300">
+              <span className="block text-xs font-semibold text-neutral-700 dark:text-zinc-300">
                 Source Node (From) *
-              </label>
-              <select
+              </span>
+              <Dropdown
+                label="Source Node"
                 value={sourceNodeId}
-                onChange={(e) => setSourceNodeId(e.target.value)}
-                className="mt-1 h-9 w-full rounded-xl border border-neutral-200 bg-white px-3 text-xs dark:border-zinc-800 dark:bg-zinc-900"
+                onValueChange={setSourceNodeId}
+                placeholder="Select source node..."
+                options={nodes.map((n) => ({
+                  value: n.id,
+                  label: `${n.title} (${n.nodeType})`,
+                }))}
                 required
-              >
-                <option value="">Select source node...</option>
-                {nodes.map((n) => (
-                  <option key={n.id} value={n.id}>
-                    {n.title} ({n.nodeType})
-                  </option>
-                ))}
-              </select>
+                className="mt-1 h-9 text-xs"
+              />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-neutral-700 dark:text-zinc-300">
+              <span className="block text-xs font-semibold text-neutral-700 dark:text-zinc-300">
                 Target Node (To) *
-              </label>
-              <select
+              </span>
+              <Dropdown
+                label="Target Node"
                 value={targetNodeId}
-                onChange={(e) => setTargetNodeId(e.target.value)}
-                className="mt-1 h-9 w-full rounded-xl border border-neutral-200 bg-white px-3 text-xs dark:border-zinc-800 dark:bg-zinc-900"
-                required
-              >
-                <option value="">Select target node...</option>
-                {nodes
+                onValueChange={setTargetNodeId}
+                placeholder="Select target node..."
+                options={nodes
                   .filter((n) => n.id !== sourceNodeId)
-                  .map((n) => (
-                    <option key={n.id} value={n.id}>
-                      {n.title} ({n.nodeType})
-                    </option>
-                  ))}
-              </select>
+                  .map((n) => ({
+                    value: n.id,
+                    label: `${n.title} (${n.nodeType})`,
+                  }))}
+                required
+                className="mt-1 h-9 text-xs"
+              />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-neutral-700 dark:text-zinc-300">
+                <span className="block text-xs font-semibold text-neutral-700 dark:text-zinc-300">
                   Relation Type *
-                </label>
-                <select
+                </span>
+                <Dropdown
+                  label="Relation Type"
                   value={relationType}
-                  onChange={(e) => {
-                    const rel = e.target.value as RoadmapRelationType;
+                  onValueChange={(value) => {
+                    const rel = value as RoadmapRelationType;
                     setRelationType(rel);
-                    if (rel === "Required") setLineStyle("Solid");
-                    else setLineStyle("Dashed");
+                    setLineStyle(rel === "Required" ? "Solid" : "Dashed");
                   }}
-                  className="mt-1 h-9 w-full rounded-xl border border-neutral-200 bg-white px-3 text-xs dark:border-zinc-800 dark:bg-zinc-900"
-                >
-                  <option value="Required">Required</option>
-                  <option value="Recommended">Recommended</option>
-                  <option value="Optional">Optional</option>
-                </select>
+                  options={[
+                    { value: "Required", label: "Required" },
+                    { value: "Recommended", label: "Recommended" },
+                    { value: "Optional", label: "Optional" },
+                  ]}
+                  className="mt-1 h-9 text-xs"
+                />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-neutral-700 dark:text-zinc-300">
+                <span className="block text-xs font-semibold text-neutral-700 dark:text-zinc-300">
                   Line Style *
-                </label>
-                <select
+                </span>
+                <Dropdown
+                  label="Line Style"
                   value={lineStyle}
-                  onChange={(e) =>
-                    setLineStyle(e.target.value as RoadmapLineStyle)
+                  onValueChange={(value) =>
+                    setLineStyle(value as RoadmapLineStyle)
                   }
-                  className="mt-1 h-9 w-full rounded-xl border border-neutral-200 bg-white px-3 text-xs dark:border-zinc-800 dark:bg-zinc-900"
-                >
-                  <option value="Solid">Solid</option>
-                  <option value="Dashed">Dashed</option>
-                </select>
+                  options={[
+                    { value: "Solid", label: "Solid" },
+                    { value: "Dashed", label: "Dashed" },
+                  ]}
+                  className="mt-1 h-9 text-xs"
+                />
               </div>
             </div>
 
