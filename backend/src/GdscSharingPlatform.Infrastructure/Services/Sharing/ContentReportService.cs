@@ -38,11 +38,11 @@ public sealed class ContentReportService(SharingOperations op, SocialOperations 
     {
         await op.RequireAdminAsync(ct);
         await op.ValidateAsync(query, ct);
-        var source = Project();
+        var source = op.Db.ContentReports.AsNoTracking();
         if (query.Status.HasValue) source = source.Where(x => x.Status == query.Status);
         var total = await source.CountAsync(ct);
-        var items = await source.OrderByDescending(x => x.CreatedAtUtc).ThenBy(x => x.Id)
-            .Skip((query.Page - 1) * query.PageSize).Take(query.PageSize).ToListAsync(ct);
+        var items = await Project(source.OrderByDescending(x => x.CreatedAtUtc).ThenBy(x => x.Id)
+            .Skip((query.Page - 1) * query.PageSize).Take(query.PageSize)).ToListAsync(ct);
         return new(items, total, query.Page, query.PageSize);
     }
 
@@ -62,10 +62,11 @@ public sealed class ContentReportService(SharingOperations op, SocialOperations 
     }
 
     private async Task<ContentReportResponse> GetAsync(Guid id, CancellationToken ct) =>
-        await Project().SingleOrDefaultAsync(x => x.Id == id, ct) ?? throw new NotFoundException("Report", id);
+        await Project(op.Db.ContentReports.AsNoTracking().Where(x => x.Id == id)).SingleOrDefaultAsync(ct)
+            ?? throw new NotFoundException("Report", id);
 
-    private IQueryable<ContentReportResponse> Project() =>
-        from r in op.Db.ContentReports.AsNoTracking()
+    private IQueryable<ContentReportResponse> Project(IQueryable<ContentReport> source) =>
+        from r in source
         join c in op.Db.SharingContents on r.SharingContentId equals c.Id
         join u in op.Db.Users on r.ReporterUserId equals u.Id
         select new ContentReportResponse(r.Id, c.Id, c.Title, c.Slug, c.Status, u.Id,

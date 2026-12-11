@@ -22,8 +22,8 @@ public sealed partial class SharingEndpointsTests
         {
             // Admin recipients come from stored Identity roles, not from the caller's token.
             var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-            var role = new IdentityRole<Guid> { Id = Guid.NewGuid(), Name = RoleNames.Admin, NormalizedName = "ADMIN" };
-            db.AddRange(new ApplicationUser { Id = adminId, FullName = "Moderator", Email = "moderator@test.local" }, role,
+            var role = await db.Roles.SingleAsync(x => x.Name == RoleNames.Admin);
+            db.AddRange(new ApplicationUser { Id = adminId, FullName = "Moderator", Email = "moderator@test.local" },
                 new IdentityUserRole<Guid> { UserId = adminId, RoleId = role.Id });
             await db.SaveChangesAsync();
         }

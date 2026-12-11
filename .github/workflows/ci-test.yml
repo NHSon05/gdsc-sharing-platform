@@ -1,4 +1,4 @@
-name: Backend CI
+name: CI Test
 
 on:
   push:
@@ -7,7 +7,26 @@ on:
     branches: ["main", "develop"]
 
 jobs:
-  build-and-test:
+  frontend-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile --config.minimum-release-age=0
+      - run: pnpm test
+
+  backend-test:
     runs-on: ubuntu-latest
 
     services:
@@ -34,19 +53,8 @@ jobs:
         working-directory: backend
 
     steps:
-      - name: Checkout mã nguồn
-        uses: actions/checkout@v4
-
-      - name: Cài đặt .NET SDK
-        uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
         with:
           global-json-file: backend/global.json
-
-      - name: Restore dependencies
-        run: dotnet restore GdscSharingPlatform.slnx
-
-      - name: Build dự án
-        run: dotnet build GdscSharingPlatform.slnx --no-restore --configuration Release
-
-      - name: Chạy Tests
-        run: dotnet test GdscSharingPlatform.slnx --no-build --configuration Release --verbosity normal
+      - run: dotnet test GdscSharingPlatform.slnx --configuration Release --verbosity normal
