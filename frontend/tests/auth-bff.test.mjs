@@ -82,7 +82,10 @@ test("production session cookies are Secure, HttpOnly and host-only", () => {
   try {
     process.env.NODE_ENV = "production";
     const { writeSession } = loader()("core/session/bff.server.ts");
-    const response = writeSession(new NextResponse(null, { status: 204 }), tokens);
+    const response = writeSession(
+      new NextResponse(null, { status: 204 }),
+      tokens
+    );
     for (const name of ["accessToken", "refreshToken"]) {
       const cookie = response.cookies.get(name);
       assert.equal(cookie.secure, true);
@@ -105,21 +108,32 @@ test("a late 401 from the previous session cannot invalidate the new user", asyn
   useSessionStore.getState().setUser(profile);
   let release;
   let started;
-  const ready = new Promise(resolve => { started = resolve; });
-  const gate = new Promise(resolve => { release = resolve; });
-  httpClient.defaults.adapter = async config => {
+  const ready = new Promise((resolve) => {
+    started = resolve;
+  });
+  const gate = new Promise((resolve) => {
+    release = resolve;
+  });
+  httpClient.defaults.adapter = async (config) => {
     started();
     await gate;
-    throw new axios.AxiosError("expired", "ERR_BAD_RESPONSE", config, null,
-      { status: 401, statusText: "", data: {}, headers: {}, config });
+    throw new axios.AxiosError("expired", "ERR_BAD_RESPONSE", config, null, {
+      status: 401,
+      statusText: "",
+      data: {},
+      headers: {},
+      config,
+    });
   };
-  publicHttpClient.defaults.adapter = async () => { assert.fail("Old request must not refresh"); };
+  publicHttpClient.defaults.adapter = async () => {
+    assert.fail("Old request must not refresh");
+  };
   const result = httpClient.get("/api/profile/me");
   await ready;
   useSessionStore.getState().clearSession();
   useSessionStore.getState().setUser({ ...profile, id: "new-user" });
   release();
-  await assert.rejects(result, error => error.status === 401);
+  await assert.rejects(result, (error) => error.status === 401);
   assert.equal(useSessionStore.getState().user.id, "new-user");
   assert.equal(useSessionStore.getState().status, "authenticated");
 });
@@ -396,15 +410,16 @@ test("realtime proxy forwards a message at the byte limit and cancels an oversiz
     assert.equal(options.body.byteLength, limit);
     return new Response(null, { status: 200 });
   };
-  const post = (body) => new NextRequest("http://localhost:3000/api/realtime", {
-    method: "POST",
-    headers: {
-      origin: "http://localhost:3000",
-      cookie: `${AUTH_COOKIE_NAMES.ACCESS_TOKEN}=test-access`,
-    },
-    body,
-    duplex: "half",
-  });
+  const post = (body) =>
+    new NextRequest("http://localhost:3000/api/realtime", {
+      method: "POST",
+      headers: {
+        origin: "http://localhost:3000",
+        cookie: `${AUTH_COOKIE_NAMES.ACCESS_TOKEN}=test-access`,
+      },
+      body,
+      duplex: "half",
+    });
   const valid = new ReadableStream({
     start(controller) {
       controller.enqueue(new Uint8Array(limit));
@@ -419,7 +434,9 @@ test("realtime proxy forwards a message at the byte limit and cancels an oversiz
       controller.enqueue(new Uint8Array(limit));
       controller.enqueue(new Uint8Array(1));
     },
-    cancel() { cancelled = true; },
+    cancel() {
+      cancelled = true;
+    },
   });
   const response = await proxyRealtime(post(oversized));
   assert.equal(response.status, 413);

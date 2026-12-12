@@ -6,7 +6,8 @@ import { runInThisContext } from "node:vm";
 
 const require = createRequire(import.meta.url);
 const ts = require("typescript");
-const source = (path) => readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
+const source = (path) =>
+  readFileSync(new URL(`../src/${path}`, import.meta.url), "utf8");
 
 // Exercise the real hooks without mounting React or making network requests.
 function loadModule(path, dependencies = {}) {
@@ -18,7 +19,10 @@ function loadModule(path, dependencies = {}) {
   }).outputText;
   const loaded = { exports: {} };
   const localRequire = (name) => {
-    assert.ok(Object.hasOwn(dependencies, name), `Unexpected dependency: ${name}`);
+    assert.ok(
+      Object.hasOwn(dependencies, name),
+      `Unexpected dependency: ${name}`
+    );
     return dependencies[name];
   };
   runInThisContext(`(function(require,module,exports){${compiled}\n})`, {
@@ -29,10 +33,9 @@ function loadModule(path, dependencies = {}) {
 
 const keys = loadModule("features/sharing/queries/sharing.keys.ts");
 const api = Object.fromEntries(
-  ["getSchedulesApi", "getMineSchedulesApi", "getAdminSchedulesApi"].map((name) => [
-    name,
-    (params, signal) => ({ name, params, signal }),
-  ])
+  ["getSchedulesApi", "getMineSchedulesApi", "getAdminSchedulesApi"].map(
+    (name) => [name, (params, signal) => ({ name, params, signal })]
+  )
 );
 const hooks = loadModule("features/sharing/hooks/use-schedules-query.ts", {
   "@tanstack/react-query": { useQuery: (options) => options },
@@ -52,14 +55,24 @@ for (const [hookName, apiName, keyName] of [
     assert.equal(options.refetchIntervalInBackground, false);
     assert.equal(options.refetchOnWindowFocus, true);
     assert.equal(options.staleTime, 5_000);
-    assert.deepEqual(options.queryKey, keys.sharingKeys.schedules[keyName](params));
+    assert.deepEqual(
+      options.queryKey,
+      keys.sharingKeys.schedules[keyName](params)
+    );
     const { signal } = new AbortController();
-    assert.deepEqual(options.queryFn({ signal }), { name: apiName, params, signal });
+    assert.deepEqual(options.queryFn({ signal }), {
+      name: apiName,
+      params,
+      signal,
+    });
   });
 
   test(`${hookName} preserves interval and enabled overrides`, () => {
     for (const refetchInterval of [60_000, false]) {
-      const options = hooks[hookName](undefined, { refetchInterval, enabled: false });
+      const options = hooks[hookName](undefined, {
+        refetchInterval,
+        enabled: false,
+      });
       assert.equal(options.refetchInterval, refetchInterval);
       assert.equal(options.refetchIntervalInBackground, false);
       assert.equal(options.enabled, false);
@@ -69,24 +82,42 @@ for (const [hookName, apiName, keyName] of [
 
 test("homepage requests three schedules with a 60-second polling interval", () => {
   const path = "components/home/HomeSidebar.tsx";
-  const file = ts.createSourceFile(path, source(path), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const file = ts.createSourceFile(
+    path,
+    source(path),
+    ts.ScriptTarget.Latest,
+    true,
+    ts.ScriptKind.TSX
+  );
   const calls = [];
   function visit(node) {
-    if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)
-      && node.expression.text === "useSchedulesQuery") calls.push(node);
+    if (
+      ts.isCallExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      node.expression.text === "useSchedulesQuery"
+    )
+      calls.push(node);
     ts.forEachChild(node, visit);
   }
   visit(file);
   assert.equal(calls.length, 1);
   function numericProperty(node, name) {
     assert.ok(node && ts.isObjectLiteralExpression(node));
-    const property = node.properties.find((item) => ts.isPropertyAssignment(item)
-      && ts.isIdentifier(item.name) && item.name.text === name);
+    const property = node.properties.find(
+      (item) =>
+        ts.isPropertyAssignment(item) &&
+        ts.isIdentifier(item.name) &&
+        item.name.text === name
+    );
     assert.ok(property && ts.isNumericLiteral(property.initializer));
     return Number(property.initializer.text);
   }
   assert.equal(numericProperty(calls[0].arguments[0], "pageSize"), 3);
   const interval = numericProperty(calls[0].arguments[1], "refetchInterval");
   assert.equal(interval, 60_000);
-  assert.equal(hooks.useSchedulesQuery({ pageSize: 3 }, { refetchInterval: interval }).refetchInterval, 60_000);
+  assert.equal(
+    hooks.useSchedulesQuery({ pageSize: 3 }, { refetchInterval: interval })
+      .refetchInterval,
+    60_000
+  );
 });

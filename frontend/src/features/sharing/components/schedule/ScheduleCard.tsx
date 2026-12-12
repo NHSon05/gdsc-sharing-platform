@@ -165,51 +165,32 @@ export function ScheduleCard({
       } ${className ?? ""}`}
     >
       {/* Left Column: Time & Delivery Mode */}
-      <div className="flex shrink-0 flex-col justify-between space-y-3 border-b border-neutral-100 pb-3 @min-[42rem]/session-list:w-56 @min-[42rem]/session-list:border-r @min-[42rem]/session-list:border-b-0 @min-[42rem]/session-list:pr-6 @min-[42rem]/session-list:pb-0 dark:border-zinc-800/80">
+      <div className="flex shrink-0 justify-between space-y-3 border-b border-neutral-100 pb-3 @min-[42rem]/session-list:w-56 @min-[42rem]/session-list:border-r @min-[42rem]/session-list:border-b-0 @min-[42rem]/session-list:pr-6 @min-[42rem]/session-list:pb-0 dark:border-zinc-800/80">
         <div>
           <div className="flex items-baseline gap-1.5 text-base font-bold tracking-tight text-neutral-900 sm:text-lg dark:text-white">
             <span>{format(startDate, "HH:mm")}</span>
             <span className="text-sm font-normal text-neutral-400">–</span>
             <span>{format(endDate, "HH:mm")}</span>
           </div>
-          <div className="mt-1 flex items-center gap-1.5 text-xs text-neutral-400 dark:text-zinc-500">
-            <span>{durationText}</span>
-            <span>•</span>
-            <span className="truncate">{schedule.timeZoneId || "GMT+7"}</span>
-          </div>
         </div>
-
-        <div className="flex items-center gap-2">
+        <div className="flex gap-2">
           <DeliveryModeBadge mode={schedule.deliveryMode} />
+          {realtimeState?.isLive ? (
+            <Badge className="inline-flex animate-pulse items-center gap-1.5 border-rose-300 bg-rose-50 px-2.5 py-0.5 text-[11px] font-bold text-rose-600 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-300">
+              <span className="size-1.5 animate-ping rounded-full bg-rose-500" />
+              <span>LIVE</span>
+            </Badge>
+          ) : realtimeState?.isUpcoming && realtimeState.relativeTimeText ? (
+            <span className="rounded-md border border-blue-200/80 bg-blue-50/80 px-2 py-0.5 text-[10px] font-semibold text-blue-700 dark:border-blue-900/60 dark:bg-blue-950/50 dark:text-blue-300">
+              {realtimeState.relativeTimeText}
+            </span>
+          ) : null}
         </div>
       </div>
 
       {/* Middle Column: Title, Description, Tags, Presenter */}
       <div className="flex min-w-0 flex-1 flex-col justify-between space-y-3 py-3 @min-[42rem]/session-list:px-6 @min-[42rem]/session-list:py-0">
         <div>
-          {/* Top Badges Row */}
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge
-              variant="secondary"
-              className="text-[10px] font-bold tracking-wider uppercase"
-            >
-              {schedule.sharingType}
-            </Badge>
-
-            {realtimeState?.isLive ? (
-              <Badge className="inline-flex animate-pulse items-center gap-1.5 border-rose-300 bg-rose-50 px-2.5 py-0.5 text-[11px] font-bold text-rose-600 dark:border-rose-800 dark:bg-rose-950/60 dark:text-rose-300">
-                <span className="size-1.5 animate-ping rounded-full bg-rose-500" />
-                <span>LIVE</span>
-              </Badge>
-            ) : realtimeState?.isUpcoming && realtimeState.relativeTimeText ? (
-              <span className="rounded-md border border-blue-200/80 bg-blue-50/80 px-2 py-0.5 text-[10px] font-semibold text-blue-700 dark:border-blue-900/60 dark:bg-blue-950/50 dark:text-blue-300">
-                {realtimeState.relativeTimeText}
-              </span>
-            ) : null}
-
-            <StatusBadge status={schedule.status} />
-          </div>
-
           {/* Title & Description */}
           <h3 className="group-hover:text-brand dark:group-hover:text-brand mt-2 text-base font-bold text-neutral-900 transition-colors sm:text-lg dark:text-white">
             {schedule.title}
