@@ -63,7 +63,7 @@ function ProfilePageContent() {
   }
 
   return (
-    <div className="mx-auto space-y-6 px-4 py-8 font-sans sm:px-6 lg:px-8">
+    <div className="mx-auto space-y-6 font-sans">
       {/* 2-Column Responsive Layout matching reference design */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         {/* Left / Main Column (approx 68% width on desktop) */}
