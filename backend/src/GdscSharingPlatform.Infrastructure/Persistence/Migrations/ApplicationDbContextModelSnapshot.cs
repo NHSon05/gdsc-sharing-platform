@@ -23,6 +23,162 @@ namespace GdscSharingPlatform.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("GdscSharingPlatform.Domain.Assignments.Assignment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("ClosedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("DepartmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("DueAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Instructions")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("PublishedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("RoadmapNodeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("RoadmapNodeId")
+                        .HasFilter("\"RoadmapNodeId\" IS NOT NULL");
+
+                    b.HasIndex("DepartmentId", "Status");
+
+                    b.ToTable("Assignments", "gdsc", t =>
+                        {
+                            t.HasCheckConstraint("CK_Assignments_Status", "\"Status\" IN (0,1,2)");
+                        });
+                });
+
+            modelBuilder.Entity("GdscSharingPlatform.Domain.Assignments.AssignmentAssignee", b =>
+                {
+                    b.Property<Guid>("AssignmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("AssignedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("AssignedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("AssignmentId", "UserId");
+
+                    b.HasIndex("AssignedByUserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("AssignmentAssignees", "gdsc");
+                });
+
+            modelBuilder.Entity("GdscSharingPlatform.Domain.Assignments.AssignmentSubmission", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AssignmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsLate")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("ReviewNote")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTimeOffset?>("ReviewedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ReviewedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("SharingContentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("SubmittedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Url")
+                        .HasMaxLength(2048)
+                        .HasColumnType("character varying(2048)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReviewedByUserId");
+
+                    b.HasIndex("SharingContentId");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("AssignmentId", "Status");
+
+                    b.HasIndex("AssignmentId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("AssignmentSubmissions", "gdsc", t =>
+                        {
+                            t.HasCheckConstraint("CK_AssignmentSubmissions_Status", "\"Status\" IN (0,1,2)");
+
+                            t.HasCheckConstraint("CK_AssignmentSubmissions_Work", "\"SharingContentId\" IS NOT NULL OR \"Url\" IS NOT NULL");
+                        });
+                });
+
             modelBuilder.Entity("GdscSharingPlatform.Domain.Departments.Department", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1908,6 +2064,78 @@ namespace GdscSharingPlatform.Infrastructure.Persistence.Migrations
                     b.ToTable("UserTokens", "gdsc");
                 });
 
+            modelBuilder.Entity("GdscSharingPlatform.Domain.Assignments.Assignment", b =>
+                {
+                    b.HasOne("GdscSharingPlatform.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("GdscSharingPlatform.Domain.Departments.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("GdscSharingPlatform.Domain.Roadmaps.RoadmapNode", null)
+                        .WithMany()
+                        .HasForeignKey("RoadmapNodeId")
+                        .OnDelete(DeleteBehavior.SetNull);
+                });
+
+            modelBuilder.Entity("GdscSharingPlatform.Domain.Assignments.AssignmentAssignee", b =>
+                {
+                    b.HasOne("GdscSharingPlatform.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("AssignedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("GdscSharingPlatform.Domain.Assignments.Assignment", null)
+                        .WithMany("Assignees")
+                        .HasForeignKey("AssignmentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("GdscSharingPlatform.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("GdscSharingPlatform.Domain.Assignments.AssignmentSubmission", b =>
+                {
+                    b.HasOne("GdscSharingPlatform.Domain.Assignments.Assignment", null)
+                        .WithMany("Submissions")
+                        .HasForeignKey("AssignmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("GdscSharingPlatform.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("ReviewedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("GdscSharingPlatform.Domain.Sharing.SharingContent", null)
+                        .WithMany()
+                        .HasForeignKey("SharingContentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("GdscSharingPlatform.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("GdscSharingPlatform.Domain.Assignments.AssignmentAssignee", null)
+                        .WithMany()
+                        .HasForeignKey("AssignmentId", "UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("GdscSharingPlatform.Domain.Departments.Department", b =>
                 {
                     b.HasOne("GdscSharingPlatform.Infrastructure.Identity.ApplicationUser", null)
@@ -2397,6 +2625,13 @@ namespace GdscSharingPlatform.Infrastructure.Persistence.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("GdscSharingPlatform.Domain.Assignments.Assignment", b =>
+                {
+                    b.Navigation("Assignees");
+
+                    b.Navigation("Submissions");
                 });
 
             modelBuilder.Entity("GdscSharingPlatform.Domain.Departments.Department", b =>

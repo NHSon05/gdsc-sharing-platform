@@ -1,8 +1,10 @@
-# Assignment — Mô hình dữ liệu
+# Assignment — Data model
 
-Migration: `AddAssignments`, schema `gdsc`. Mọi mốc thời gian dùng `timestamptz` và `DateTimeOffset.UtcNow`.
+Migration: `20261213181548_AddAssignments`, schema `gdsc`. All timestamps are `timestamptz`; column names use the `AtUtc` suffix, following `BaseEntity`.
 
-## 1. Sơ đồ
+Code: `Domain/Assignments/` (`Assignment` is the aggregate root and owns `Assignees` and `Submissions`); EF configuration in `Infrastructure/Persistence/Configurations/Assignments/`.
+
+## 1. Diagram
 
 ```mermaid
 erDiagram
@@ -17,81 +19,86 @@ erDiagram
 
 ## 2. `Assignment`
 
-| Cột | Kiểu | Bắt buộc | Ghi chú |
+| Column | Type | Required | Notes |
 |---|---|:-:|---|
 | `Id` | `Guid` | ✓ | PK |
 | `DepartmentId` | `Guid` | ✓ | FK → `Departments`, `Restrict` |
 | `RoadmapNodeId` | `Guid?` | | FK → `RoadmapNodes`, `SetNull` |
 | `Title` | `varchar(200)` | ✓ | |
-| `Instructions` | `text` | | Markdown, sanitize khi render |
+| `Instructions` | `text` | | Markdown, sanitized when rendered |
 | `DueAtUtc` | `timestamptz` | ✓ | |
 | `Status` | `int` | ✓ | `Draft = 0`, `Published = 1`, `Closed = 2` |
 | `CreatedByUserId` | `Guid` | ✓ | FK → `Users`, `Restrict` |
-| `PublishedAt`, `ClosedAt` | `timestamptz?` | | |
-| `Version` | `uint` (xmin) | ✓ | Optimistic concurrency, ETag |
-| `CreatedAt`, `UpdatedAt`, `IsDeleted`, `DeletedAt` | | | Audit, soft delete |
+| `PublishedAtUtc`, `ClosedAtUtc` | `timestamptz?` | | |
+| `Version` | `bigint` | ✓ | Concurrency token, incremented on every change; used as the ETag |
+| `CreatedAtUtc`, `UpdatedAtUtc` | | | Audit |
 
-Index: (`DepartmentId`, `Status`) WHERE NOT `IsDeleted`; (`RoadmapNodeId`) WHERE NOT NULL.
+No soft delete: only `Draft` assignments can be deleted, and a draft never has submissions, so it is removed outright (assignees go with it via `Cascade`).
 
-### Chuyển trạng thái
+Indexes: (`DepartmentId`, `Status`); (`RoadmapNodeId`) WHERE NOT NULL. Check constraint `Status IN (0,1,2)`.
+
+### State transitions
 
 ```text
-Draft ──publish──▶ Published ──close──▶ Closed
-  └──delete (soft)
+Draft ──publish (needs ≥ 1 assignee)──▶ Published ──close──▶ Closed
+  └──delete (hard)
 ```
 
 ## 3. `AssignmentAssignee`
 
-| Cột | Kiểu | Bắt buộc | Ghi chú |
+| Column | Type | Required | Notes |
 |---|---|:-:|---|
 | `AssignmentId` | `Guid` | ✓ | FK, `Cascade` |
 | `UserId` | `Guid` | ✓ | FK → `Users`, `Restrict` |
-| `AssignedAt` | `timestamptz` | ✓ | |
-| `AssignedByUserId` | `Guid` | ✓ | |
+| `AssignedAtUtc` | `timestamptz` | ✓ | |
+| `AssignedByUserId` | `Guid` | ✓ | FK → `Users`, `Restrict` |
 
-PK (`AssignmentId`, `UserId`). Index (`UserId`) cho trang "Bài của tôi".
+PK (`AssignmentId`, `UserId`). Index (`UserId`) for the "My assignments" page.
 
 ## 4. `AssignmentSubmission`
 
-| Cột | Kiểu | Bắt buộc | Ghi chú |
+| Column | Type | Required | Notes |
 |---|---|:-:|---|
 | `Id` | `Guid` | ✓ | PK |
 | `AssignmentId` | `Guid` | ✓ | FK, `Restrict` |
 | `UserId` | `Guid` | ✓ | FK → `Users`, `Restrict` |
-| `SharingContentId` | `Guid?` | | FK → `SharingContents`, `SetNull` |
-| `Url` | `varchar(2048)?` | | Chỉ `http`/`https` |
+| `SharingContentId` | `Guid?` | | FK → `SharingContents`, `Restrict` (Sharing posts are archived, never deleted) |
+| `Url` | `varchar(2048)?` | | `http`/`https` only |
 | `Note` | `varchar(2000)?` | | |
-| `SubmittedAt` | `timestamptz` | ✓ | Lần nộp gần nhất |
+| `SubmittedAtUtc` | `timestamptz` | ✓ | Latest submission time |
 | `IsLate` | `bool` | ✓ | |
 | `Status` | `int` | ✓ | `Submitted = 0`, `ChangesRequested = 1`, `Approved = 2` |
 | `ReviewNote` | `varchar(2000)?` | | |
-| `ReviewedByUserId` | `Guid?` | | |
-| `ReviewedAt` | `timestamptz?` | | |
-| `Version` | `uint` (xmin) | ✓ | |
+| `ReviewedByUserId` | `Guid?` | | FK → `Users`, `Restrict` |
+| `ReviewedAtUtc` | `timestamptz?` | | |
+| `Version` | `bigint` | ✓ | Concurrency token |
 
-- Unique (`AssignmentId`, `UserId`): chặn nộp trùng khi gửi đồng thời.
+- Unique (`AssignmentId`, `UserId`): blocks duplicate concurrent submissions.
 - Check constraint: `SharingContentId IS NOT NULL OR Url IS NOT NULL`.
-- Index (`AssignmentId`, `Status`) cho bảng review.
+- Index (`AssignmentId`, `Status`) for the review table.
+- Composite FK (`AssignmentId`, `UserId`) → `AssignmentAssignees`, `Restrict`: only assignees can have a submission, and an assignee who submitted cannot be removed, even if the domain layer is bypassed.
 
-### Chuyển trạng thái
+### State transitions
 
 ```text
-Submitted ──request changes──▶ ChangesRequested ──resubmit──▶ Submitted
-    └────────approve──────────▶ Approved (khoá)
+Submitted ──request changes (note required)──▶ ChangesRequested ──resubmit──▶ Submitted
+    └────────approve──────────▶ Approved (locked)
 ```
 
-## 5. `NotificationType` (bổ sung)
+Only a `Submitted` entry can be reviewed. A `ChangesRequested` entry waits for the member to fix and resubmit it.
+
+## 5. `NotificationType` additions
 
 ```csharp
 AssignmentAssigned = 6,
 SubmissionReviewed = 7
 ```
 
-## 6. (Tuỳ chọn, mục 1b) `DepartmentAssigner`
+## 6. (Optional, task 1b) `DepartmentAssigner`
 
-| Cột | Kiểu | Ghi chú |
+| Column | Type | Notes |
 |---|---|---|
-| `DepartmentId` | `Guid` | PK phần 1 |
-| `UserId` | `Guid` | PK phần 2 |
-| `GrantedByUserId` | `Guid` | Lead / Vice Lead cấp quyền |
-| `GrantedAt` | `timestamptz` | |
+| `DepartmentId` | `Guid` | PK part 1 |
+| `UserId` | `Guid` | PK part 2 |
+| `GrantedByUserId` | `Guid` | Lead / Vice Lead who granted it |
+| `GrantedAtUtc` | `timestamptz` | |

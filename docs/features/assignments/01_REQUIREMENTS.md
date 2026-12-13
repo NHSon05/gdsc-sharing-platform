@@ -1,68 +1,69 @@
-# Assignment — Yêu cầu nghiệp vụ
+# Assignment — Requirements
 
-## 1. Mục tiêu
+## 1. Goal
 
-Thay trang mock `/assignments-preview` bằng tính năng giao bài tập thật: người quản lý phòng ban giao bài cho thành viên, thành viên nộp bài, người quản lý review.
+Replace the mock page `/assignments-preview` with a real assignment feature: department managers assign work to members, members submit it, and managers review it.
 
-## 2. Quyết định đã chốt
+## 2. Decisions
 
-| Câu hỏi | Quyết định |
+| Question | Decision |
 |---|---|
-| Ai được tạo và giao bài? | **Admin**: mọi phòng ban. **Lead / Vice Lead**: chỉ phòng ban mình đang giữ vai trò |
-| Assignment thuộc về đâu? | Bắt buộc gắn **1 phòng ban** (`DepartmentId`); đây là căn cứ phân quyền |
-| Gắn node roadmap? | **Không bắt buộc** (`RoadmapNodeId` có thể trống) |
-| Người giữ vai trò ở 2 phòng ban | Khi tạo bài thì chọn phòng ban, trong các phòng ban mình là Lead hoặc Vice Lead |
-| Giao cho ai? | Lead / Vice Lead: chỉ **thành viên đang hoạt động của phòng ban đó**. Admin: bất kỳ thành viên đang hoạt động nào |
-| Nộp bài bằng gì? | Bài Sharing **đã đăng của chính mình**, hoặc URL `http`/`https`, kèm ghi chú |
-| Nộp trễ? | Vẫn cho nộp, đánh dấu **Late** |
-| Mỗi người nộp mấy lần? | Mỗi người 1 bài nộp cho mỗi assignment; nộp lại thì ghi đè |
+| Who can create and assign work? | **Admin**: any department. **Lead / Vice Lead**: only the departments where they hold that role |
+| What does an assignment belong to? | Exactly **one department** (`DepartmentId`, required); authorization is based on it |
+| Linked to a roadmap node? | **Optional** (`RoadmapNodeId` may be null) |
+| A person holding roles in two departments | Picks the department when creating, from the departments where they are Lead or Vice Lead |
+| Who can receive it? | Lead / Vice Lead: only **active members of that department**. Admin: any active member |
+| What is submitted? | One of the submitter's **own published** Sharing posts, or an `http`/`https` URL, plus an optional note |
+| Late submissions? | Accepted and flagged **Late** |
+| Submissions per member? | One per member per assignment; resubmitting replaces it |
 
-> **Cần xác nhận:** có cho Lead / Vice Lead uỷ quyền giao bài cho người khác (ví dụ mentor) không? Nếu có, xem mục 1b trong `04_IMPLEMENTATION_PLAN.md`.
+> **Open question:** may a Lead / Vice Lead delegate assigning rights to someone else (for example a mentor)? If yes, see task 1b in `05_TASKS.md`.
 
-## 3. Vai trò
+## 3. Roles
 
-### Member (người được giao)
+### Member (assignee)
 
-- Xem danh sách bài được giao, chia theo *Cần làm / Đã nộp / Đã duyệt*.
-- Xem đề bài, hạn nộp và node roadmap liên quan (nếu có).
-- Nộp hoặc nộp lại khi bài nộp đang ở `Submitted` hoặc `ChangesRequested`.
-- Xem ghi chú review.
+- Lists the assignments they received, grouped as *To do / Submitted / Approved*.
+- Reads the instructions, the due date and the linked roadmap node, if any.
+- Submits, or resubmits while the submission is `Submitted` or `ChangesRequested`.
+- Reads the review note.
 
-Member không được xem assignment mà mình không được giao.
+A member cannot see assignments they were not given.
 
-### Người quản lý phòng ban (Admin, Lead, Vice Lead)
+### Department manager (Admin, Lead, Vice Lead)
 
-Có toàn bộ quyền của Member, và trong phạm vi phòng ban mình quản lý có thể:
+Has every Member permission and, within the departments they manage, can:
 
-- Tạo, sửa, publish, close assignment.
-- Xoá assignment ở trạng thái `Draft`.
-- Thay danh sách người được giao.
-- Xem tất cả bài nộp, kể cả người chưa nộp.
-- Duyệt (`Approved`) hoặc yêu cầu sửa (`ChangesRequested`), kèm ghi chú.
+- Create, edit, publish and close assignments.
+- Delete an assignment while it is `Draft`.
+- Replace the assignee list.
+- See every submission, including assignees who have not submitted.
+- Approve (`Approved`) or request changes (`ChangesRequested`) with a note.
 
-Vice Lead có quyền **như Lead**.
+A Vice Lead has **the same permissions as a Lead**.
 
-## 4. Quy tắc nghiệp vụ
+## 4. Business rules
 
-1. Người dùng **quản lý** phòng ban D khi là Admin, hoặc có `RoleAssignment` đang hoạt động với mã `LEAD` hoặc `SUBLEAD`, trên `DepartmentMembership` đang hoạt động của D, thuộc một `ClubMembership` đang hoạt động.
-2. Mọi thao tác quản lý được kiểm tra trên **phòng ban của assignment**. Khi sửa, không được đổi `DepartmentId` sang phòng ban mình không quản lý.
-3. Bị gỡ vai trò thì mất quyền ở request kế tiếp. Assignment vẫn còn; Lead mới tiếp quản.
-4. Chỉ assignment `Published` mới nhận bài nộp. Assignment `Closed` thì khoá nộp bài.
-5. Chỉ người được giao mới nộp được.
-6. Bài nộp phải có `SharingContentId` (bài `Published` của chính người nộp) **hoặc** URL `http`/`https`.
-7. Nộp sau `DueAtUtc` thì `IsLate = true`.
-8. Bài nộp `Approved` thì khoá: không nộp lại và không review lại.
-9. Assignment đã có bài nộp thì không được xoá, chỉ được `Close`.
-10. Không gỡ người được giao đã nộp bài.
+1. A user **manages** department D when they are an Admin, or hold an active `RoleAssignment` with code `LEAD` or `SUBLEAD` on an active `DepartmentMembership` of D that belongs to an active `ClubMembership`.
+2. Every management action is checked against **the assignment's department**. An edit cannot move the assignment to a department the user does not manage.
+3. Losing the role removes the permission on the next request. The assignment stays; the new Lead takes it over.
+4. Only a `Published` assignment accepts submissions. A `Closed` assignment is locked.
+5. Only assignees can submit.
+6. A submission needs a `SharingContentId` (a `Published` post of the submitter) **or** an `http`/`https` URL.
+7. Submitting after `DueAtUtc` sets `IsLate = true`.
+8. An `Approved` submission is locked: no resubmission and no further review. Only a `Submitted` entry can be reviewed; requesting changes requires a note.
+9. Only a `Draft` assignment can be deleted (hard delete). A published assignment can only be `Closed`.
+10. Publishing needs at least one assignee. A `Closed` assignment cannot be edited and its assignees cannot change.
+11. An assignee who has submitted cannot be removed.
 
-## 5. Thông báo
+## 5. Notifications
 
-- `AssignmentAssigned`: gửi cho người được giao khi assignment được publish, hoặc khi người đó được thêm vào bài đã publish.
-- `SubmissionReviewed`: gửi cho người nộp khi bài được duyệt hoặc bị yêu cầu sửa.
+- `AssignmentAssigned`: sent to assignees when the assignment is published, or when they are added to an already published assignment.
+- `SubmissionReviewed`: sent to the submitter when their work is approved or changes are requested.
 
-## 6. Ngoài phạm vi bản đầu
+## 6. Out of scope for the first release
 
-- Nhắc hạn nộp tự động (cần background job).
+- Automatic due-date reminders (needs a background job).
 - AI review queue.
-- Lead toàn Gen giao bài cho nhiều phòng ban.
-- Chấm điểm.
+- Generation-wide Leads assigning across departments.
+- Grading.

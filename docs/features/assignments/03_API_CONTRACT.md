@@ -1,30 +1,30 @@
 # Assignment — API contract
 
-- Tiền tố: `/api/v1/assignments`. Mọi endpoint yêu cầu tài khoản đang hoạt động (`RequireActiveUser`).
-- Quyền quản lý **không** dùng `AdminPolicy`; service kiểm tra bằng `CanManageAsync(userId, departmentId)`.
-- Lỗi trả về ProblemDetails. Sửa đổi dùng `ETag` / `If-Match`; sai version trả `412`.
-- Rate limit: nộp bài dùng `sharing-submit`; thao tác quản lý dùng `social-edit`.
+- Prefix: `/api/v1/assignments`. Every endpoint requires an active account (`RequireActiveUser`).
+- Management permission does **not** use `AdminPolicy`; the service checks `CanManageAsync(userId, departmentId)`.
+- Errors are ProblemDetails. Updates use `ETag` / `If-Match`; a stale version returns `412`.
+- Rate limits: submitting uses `sharing-submit`; management actions use `social-edit`.
 
-## 1. Endpoint
+## 1. Endpoints
 
-| Method | Route | Quyền | Kết quả |
+| Method | Route | Permission | Result |
 |---|---|---|---|
-| `GET` | `/managed?status&departmentId&page&pageSize` | Người quản lý | `200` trang assignment thuộc phòng ban mình quản lý (Admin: tất cả) |
-| `GET` | `/managed/departments` | Mọi người | `200` danh sách phòng ban mình được giao bài (rỗng với Member thường) |
-| `POST` | `/` | Quản lý `departmentId` | `201` + `Location` |
-| `PATCH` | `/{id}` | Quản lý phòng ban của bài | `200` |
-| `DELETE` | `/{id}` | Như trên, chỉ khi `Draft` | `204` |
-| `POST` | `/{id}/publish` | Như trên | `200` |
-| `POST` | `/{id}/close` | Như trên | `200` |
-| `PUT` | `/{id}/assignees` | Như trên | `200` |
-| `GET` | `/{id}/submissions` | Như trên | `200` mỗi người được giao 1 dòng, kể cả chưa nộp |
-| `POST` | `/{id}/submissions/{userId}/review` | Như trên | `200` |
-| `GET` | `/mine?state=todo\|submitted\|approved&page&pageSize` | Mọi người | `200` bài mình được giao, kèm trạng thái nộp |
-| `GET` | `/{id}` | Người được giao hoặc người quản lý | `200`; không có quyền trả `404` |
-| `PUT` | `/{id}/submission` | Người được giao | `200` |
-| `GET` | `/api/v1/roadmaps/nodes/{nodeId}/assignments` | Mọi người | `200` bài đã publish gắn node mà mình được giao hoặc quản lý |
+| `GET` | `/managed?status&departmentId&page&pageSize` | Manager | `200` page of assignments in departments the user manages (Admin: all) |
+| `GET` | `/managed/departments` | Anyone | `200` departments the user can assign work in (empty for plain members) |
+| `POST` | `/` | Manages `departmentId` | `201` + `Location` |
+| `PATCH` | `/{id}` | Manages the assignment's department | `200` |
+| `DELETE` | `/{id}` | Same, `Draft` only | `204` |
+| `POST` | `/{id}/publish` | Same | `200` |
+| `POST` | `/{id}/close` | Same | `200` |
+| `PUT` | `/{id}/assignees` | Same | `200` |
+| `GET` | `/{id}/submissions` | Same | `200` one row per assignee, including those who have not submitted |
+| `POST` | `/{id}/submissions/{userId}/review` | Same | `200` |
+| `GET` | `/mine?state=todo\|submitted\|approved&page&pageSize` | Anyone | `200` the user's assignments with their submission state |
+| `GET` | `/{id}` | Assignee or manager | `200`; anyone else gets `404` |
+| `PUT` | `/{id}/submission` | Assignee | `200` |
+| `GET` | `/api/v1/roadmaps/nodes/{nodeId}/assignments` | Anyone | `200` published assignments on the node that the user received or manages |
 
-## 2. Request
+## 2. Requests
 
 ```jsonc
 // POST /api/v1/assignments
@@ -37,7 +37,7 @@
   "assigneeIds": ["guid"]
 }
 
-// PATCH /api/v1/assignments/{id}  (các trường tuỳ chọn)
+// PATCH /api/v1/assignments/{id}  (all fields optional)
 { "title": "...", "instructions": "...", "dueAtUtc": "...", "roadmapNodeId": null, "departmentId": "guid" }
 
 // PUT /api/v1/assignments/{id}/assignees
@@ -50,7 +50,7 @@
 { "decision": "Approve | RequestChanges", "note": "..." }
 ```
 
-## 3. Response
+## 3. Responses
 
 ```jsonc
 // AssignmentResponse
@@ -77,24 +77,24 @@
   "sharingContent": { "id": "guid", "title": "...", "slug": "..." } /* | null */,
   "url": "https://...",
   "note": "...",
-  "submittedAt": "...",
+  "submittedAtUtc": "...",
   "isLate": false,
   "reviewNote": "...",
-  "reviewedAt": "..."
+  "reviewedAtUtc": "..."
 }
 ```
 
-## 4. Mã lỗi
+## 4. Error codes
 
-| Tình huống | Mã |
+| Case | Status |
 |---|---|
-| Dữ liệu sai (title rỗng, URL không phải http/https, thiếu cả bài Sharing lẫn URL) | `400` |
-| Giao cho người ngoài phòng ban (khi không phải Admin) | `400` |
-| Bài Sharing không phải của mình hoặc chưa đăng | `400` |
-| Không quản lý phòng ban của bài | `403` |
-| Member gọi endpoint quản lý | `403` |
-| Không được giao và không quản lý, khi xem chi tiết | `404` |
-| Nộp bài khi assignment không ở `Published` | `409` |
-| Nộp lại hoặc review bài đã `Approved` | `409` |
-| Xoá assignment không ở `Draft`, hoặc gỡ người đã nộp | `409` |
-| `If-Match` lệch version | `412` |
+| Invalid input (empty title, non-http/https URL, neither post nor URL) | `400` |
+| Assigning someone outside the department (non-Admin) | `400` |
+| Sharing post not owned by the submitter or not published | `400` |
+| User does not manage the assignment's department | `403` |
+| Plain member calls a management endpoint | `403` |
+| Neither assignee nor manager, when reading details | `404` |
+| Submitting while the assignment is not `Published` | `409` |
+| Resubmitting or reviewing an `Approved` submission | `409` |
+| Deleting a non-`Draft` assignment, or removing an assignee who submitted | `409` |
+| `If-Match` does not match the current version | `412` |
