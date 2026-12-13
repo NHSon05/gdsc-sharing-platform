@@ -70,6 +70,7 @@ public class ApplicationDbContext(
     public DbSet<GdscSharingPlatform.Domain.Assignments.Assignment> Assignments => Set<GdscSharingPlatform.Domain.Assignments.Assignment>();
     public DbSet<GdscSharingPlatform.Domain.Assignments.AssignmentAssignee> AssignmentAssignees => Set<GdscSharingPlatform.Domain.Assignments.AssignmentAssignee>();
     public DbSet<GdscSharingPlatform.Domain.Assignments.AssignmentSubmission> AssignmentSubmissions => Set<GdscSharingPlatform.Domain.Assignments.AssignmentSubmission>();
+    public DbSet<GdscSharingPlatform.Domain.Assignments.DepartmentAssigner> DepartmentAssigners => Set<GdscSharingPlatform.Domain.Assignments.DepartmentAssigner>();
 
     protected override void OnModelCreating(
         ModelBuilder builder)

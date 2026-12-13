@@ -8,16 +8,16 @@ Replace the mock page `/assignments-preview` with a real assignment feature: dep
 
 | Question | Decision |
 |---|---|
-| Who can create and assign work? | **Admin**: any department. **Lead / Vice Lead**: only the departments where they hold that role |
+| Who can create and assign work? | **Admin** in any department. **Lead / Vice Lead** and **delegated assigners** in their authorized departments |
 | What does an assignment belong to? | Exactly **one department** (`DepartmentId`, required); authorization is based on it |
 | Linked to a roadmap node? | **Optional** (`RoadmapNodeId` may be null) |
 | A person holding roles in two departments | Picks the department when creating, from the departments where they are Lead or Vice Lead |
-| Who can receive it? | Lead / Vice Lead: only **active members of that department**. Admin: any active member |
+| Who can receive it? | Lead / Vice Lead and delegated assigners can assign only **active members of that department**. Admin can assign any active member |
 | What is submitted? | One of the submitter's **own published** Sharing posts, or an `http`/`https` URL, plus an optional note |
 | Late submissions? | Accepted and flagged **Late** |
 | Submissions per member? | One per member per assignment; resubmitting replaces it |
 
-> **Open question:** may a Lead / Vice Lead delegate assigning rights to someone else (for example a mentor)? If yes, see task 1b in `05_TASKS.md`.
+Only a Lead or Vice Lead can grant or revoke assigning rights in their own department. A delegation does not confer the right to delegate further.
 
 ## 3. Roles
 
@@ -30,7 +30,7 @@ Replace the mock page `/assignments-preview` with a real assignment feature: dep
 
 A member cannot see assignments they were not given.
 
-### Department manager (Admin, Lead, Vice Lead)
+### Department manager (Admin, Lead, Vice Lead, delegated assigner)
 
 Has every Member permission and, within the departments they manage, can:
 
@@ -44,9 +44,9 @@ A Vice Lead has **the same permissions as a Lead**.
 
 ## 4. Business rules
 
-1. A user **manages** department D when they are an Admin, or hold an active `RoleAssignment` with code `LEAD` or `SUBLEAD` on an active `DepartmentMembership` of D that belongs to an active `ClubMembership`.
+1. A user **manages** department D if they are an Admin, have a `DepartmentAssigner` grant for D, or hold an active `RoleAssignment` with code `LEAD` or `SUBLEAD` on an active `DepartmentMembership` of D that belongs to an active `ClubMembership`.
 2. Every management action is checked against **the assignment's department**. An edit cannot move the assignment to a department the user does not manage.
-3. Losing the role removes the permission on the next request. The assignment stays; the new Lead takes it over.
+3. Revoking a role or grant takes effect on the next request. The user loses management access when they have no other qualifying role or grant. Assignments stay with the department.
 4. Only a `Published` assignment accepts submissions. A `Closed` assignment is locked.
 5. Only assignees can submit.
 6. A submission needs a `SharingContentId` (a `Published` post of the submitter) **or** an `http`/`https` URL.

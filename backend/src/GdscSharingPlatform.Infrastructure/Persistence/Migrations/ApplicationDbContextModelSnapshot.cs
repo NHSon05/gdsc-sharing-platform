@@ -179,6 +179,29 @@ namespace GdscSharingPlatform.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("GdscSharingPlatform.Domain.Assignments.DepartmentAssigner", b =>
+                {
+                    b.Property<Guid>("DepartmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("GrantedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("GrantedByUserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("DepartmentId", "UserId");
+
+                    b.HasIndex("GrantedByUserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("DepartmentAssigners", "gdsc");
+                });
+
             modelBuilder.Entity("GdscSharingPlatform.Domain.Departments.Department", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2132,6 +2155,27 @@ namespace GdscSharingPlatform.Infrastructure.Persistence.Migrations
                     b.HasOne("GdscSharingPlatform.Domain.Assignments.AssignmentAssignee", null)
                         .WithMany()
                         .HasForeignKey("AssignmentId", "UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("GdscSharingPlatform.Domain.Assignments.DepartmentAssigner", b =>
+                {
+                    b.HasOne("GdscSharingPlatform.Domain.Departments.Department", null)
+                        .WithMany()
+                        .HasForeignKey("DepartmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("GdscSharingPlatform.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("GrantedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("GdscSharingPlatform.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

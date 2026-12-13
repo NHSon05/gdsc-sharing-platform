@@ -1,3 +1,4 @@
+using GdscSharingPlatform.Domain.Assignments;
 using GdscSharingPlatform.Domain.Departments;
 using GdscSharingPlatform.Domain.Memberships;
 using GdscSharingPlatform.Infrastructure.Identity;
@@ -112,6 +113,27 @@ public class DbContextModelTests
         // Delete behavior Restrict
         var fks = entityType.GetForeignKeys().ToList();
         Assert.All(fks, fk => Assert.Equal(DeleteBehavior.Restrict, fk.DeleteBehavior));
+    }
+
+    [Fact]
+    public void DepartmentAssigners_RevokingOneGrantPreservesTheOtherDepartment()
+    {
+        using var context = CreateDbContext();
+        var userId = Guid.NewGuid();
+        var leadId = Guid.NewGuid();
+        var first = new DepartmentAssigner(Guid.NewGuid(), userId, leadId);
+        var second = new DepartmentAssigner(Guid.NewGuid(), userId, leadId);
+        context.DepartmentAssigners.AddRange(first, second);
+        context.SaveChanges();
+        context.ChangeTracker.Clear();
+
+        context.DepartmentAssigners.Remove(context.DepartmentAssigners.Find(first.DepartmentId, userId)!);
+        context.SaveChanges();
+
+        var remaining = Assert.Single(context.DepartmentAssigners);
+        Assert.Equal(second.DepartmentId, remaining.DepartmentId);
+        Assert.Equal(leadId, remaining.GrantedByUserId);
+        Assert.Equal(second.GrantedAtUtc, remaining.GrantedAtUtc);
     }
 
     [Fact]

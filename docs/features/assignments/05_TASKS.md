@@ -2,7 +2,7 @@
 
 Tick `[x]` when done. Each task is small enough to build and review in one pass. Estimates in parentheses.
 
-**Current position:** Step 1 migration reviewed. The local PostgreSQL update is pending (task 1.6).
+**Current position:** Both Step 1 migrations are reviewed. The local PostgreSQL update is pending (task 1.6).
 
 ---
 
@@ -13,11 +13,11 @@ Tick `[x]` when done. Each task is small enough to build and review in one pass.
 - [x] **1.3** EF configuration in `Configurations/Assignments/`, plus 3 `DbSet`s.
 - [x] **1.4** Migration `20261213181548_AddAssignments` (creates 3 new tables only).
 - [x] **1.5** Unit tests `AssignmentTests.cs` (16 tests).
-- [ ] **1.6** Apply the reviewed migration to local PostgreSQL.
+- [ ] **1.6** Apply both reviewed migrations to local PostgreSQL.
   - [x] Review the upgrade and rollback SQL and check the EF model snapshot.
   - [ ] Run `dotnet ef database update` on local PostgreSQL.
 - [x] **1.7** Commit Step 1.
-- [ ] **1b** _(Only if confirmed)_ `DepartmentAssigner` table so a Lead / Vice Lead can delegate assigning rights. (0.5 day)
+- [x] **1b** Add the `DepartmentAssigner` entity and `AddDepartmentAssigners` migration for department-specific grants.
 
 ## Step 2 — API
 
@@ -29,8 +29,9 @@ Tick `[x]` when done. Each task is small enough to build and review in one pass.
 
 ### Authorization (`Infrastructure/Services/Assignments/`)
 
-- [ ] **2.4** `ManagedDepartmentIdsAsync(userId)` and `CanManageAsync(userId, departmentId)`: Admin, or an active `LEAD` / `SUBLEAD` in an active membership. Read `RoleAssignments` like `MemberDirectoryService`. (2h)
-- [ ] **2.5** Integration tests for 2.4: Lead, Vice Lead, roles in two departments, revoked role, plain member. (2h)
+- [ ] **2.4** Include Admin, active `LEAD` / `SUBLEAD` roles in active memberships, and `DepartmentAssigners` grants in `ManagedDepartmentIdsAsync` and `CanManageAsync`. (2h)
+- [ ] **2.4a** Add grant and revoke endpoints restricted to an active Lead or Vice Lead of the target department.
+- [ ] **2.5** Test Lead, Vice Lead, two departments, revoked roles and grants, plain members, and attempts by delegates to grant access. (2h)
 
 ### Service: management
 

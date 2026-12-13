@@ -26,6 +26,19 @@ public sealed class AssignmentConfiguration : IEntityTypeConfiguration<Assignmen
     }
 }
 
+public sealed class DepartmentAssignerConfiguration : IEntityTypeConfiguration<DepartmentAssigner>
+{
+    public void Configure(EntityTypeBuilder<DepartmentAssigner> b)
+    {
+        b.ToTable("DepartmentAssigners");
+        b.HasKey(x => new { x.DepartmentId, x.UserId });
+        b.HasIndex(x => x.UserId);
+        b.HasOne<Department>().WithMany().HasForeignKey(x => x.DepartmentId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+        b.HasOne<ApplicationUser>().WithMany().HasForeignKey(x => x.GrantedByUserId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
 public sealed class AssignmentAssigneeConfiguration : IEntityTypeConfiguration<AssignmentAssignee>
 {
     public void Configure(EntityTypeBuilder<AssignmentAssignee> b)

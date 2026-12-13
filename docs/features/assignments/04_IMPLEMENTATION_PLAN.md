@@ -1,6 +1,6 @@
 # Assignment — Implementation plan
 
-Total estimate: **4.5–6 days** (about 0.5 day more if task 1b is approved). Task-level checklist: `05_TASKS.md`.
+Total estimate including task 1b is **5–6.5 days**. See `05_TASKS.md` for the checklist.
 
 ## Step 1 — Domain and database (≈ 1 day)
 
@@ -10,17 +10,16 @@ Total estimate: **4.5–6 days** (about 0.5 day more if task 1b is approved). Ta
 - Migration `AddAssignments`.
 - Unit tests: assignment and submission transitions, late submissions, resubmission, lock after `Approved`.
 
-**Checkpoint:** The migration has been reviewed. Apply it to local PostgreSQL before Step 2.
+### 1b. Delegated assigners
 
-### 1b. (Optional) Delegated assigners
-
-Only if confirmed. Adds a `DepartmentAssigner` table; a Lead / Vice Lead grants or revokes assigning rights in their department; `CanManageAsync` also checks this table.
+Migration `AddDepartmentAssigners` stores one grant per department and user. Apply both reviewed migrations to local PostgreSQL before Step 2.
 
 ## Step 2 — API (≈ 1–1.5 days)
 
 - `Application/Features/Assignments/`: DTOs, FluentValidation validators, `IAssignmentService`.
 - `Infrastructure/Services/Assignments/AssignmentService.cs`:
-  - `CanManageAsync(userId, departmentId)` and `ManagedDepartmentIdsAsync(userId)`, reading `RoleAssignments` the same way `MemberDirectoryService` does.
+  - `CanManageAsync(userId, departmentId)` and `ManagedDepartmentIdsAsync(userId)` check `DepartmentAssigners` alongside the role checks used by `MemberDirectoryService`.
+  - Grant and revoke operations require an active Lead or Vice Lead role in the target department.
   - Reads use projection + `AsNoTracking`.
   - Writes check permission on the assignment's department, the assignee scope, and Sharing post ownership.
   - Notifications through `SocialOperations.NotifyAsync`.

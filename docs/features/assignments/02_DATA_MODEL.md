@@ -1,6 +1,6 @@
 # Assignment — Data model
 
-Migration: `20261213181548_AddAssignments`, schema `gdsc`. All timestamps are `timestamptz`; column names use the `AtUtc` suffix, following `BaseEntity`.
+Migrations `20261213181548_AddAssignments` and `20261213184749_AddDepartmentAssigners` use schema `gdsc`. All timestamps use `timestamptz` and the `AtUtc` suffix.
 
 Code: `Domain/Assignments/` (`Assignment` is the aggregate root and owns `Assignees` and `Submissions`); EF configuration in `Infrastructure/Persistence/Configurations/Assignments/`.
 
@@ -9,6 +9,9 @@ Code: `Domain/Assignments/` (`Assignment` is the aggregate root and owns `Assign
 ```mermaid
 erDiagram
     DEPARTMENT ||--o{ ASSIGNMENT : owns
+    DEPARTMENT ||--o{ DEPARTMENT_ASSIGNER : authorizes
+    USER ||--o{ DEPARTMENT_ASSIGNER : receives
+    USER ||--o{ DEPARTMENT_ASSIGNER : grants
     ROADMAP_NODE |o--o{ ASSIGNMENT : "optional"
     ASSIGNMENT ||--o{ ASSIGNMENT_ASSIGNEE : has
     ASSIGNMENT ||--o{ ASSIGNMENT_SUBMISSION : receives
@@ -94,11 +97,13 @@ AssignmentAssigned = 6,
 SubmissionReviewed = 7
 ```
 
-## 6. (Optional, task 1b) `DepartmentAssigner`
+## 6. `DepartmentAssigner`
+
+Each row in `gdsc.DepartmentAssigners` grants one user assigning rights in one department. Revoking the grant removes that row. All three foreign keys use `Restrict`.
 
 | Column | Type | Notes |
 |---|---|---|
-| `DepartmentId` | `Guid` | PK part 1 |
-| `UserId` | `Guid` | PK part 2 |
-| `GrantedByUserId` | `Guid` | Lead / Vice Lead who granted it |
-| `GrantedAtUtc` | `timestamptz` | |
+| `DepartmentId` | `Guid` | PK part 1, FK → `Departments` |
+| `UserId` | `Guid` | PK part 2, indexed FK → `Users` |
+| `GrantedByUserId` | `Guid` | Indexed FK → `Users`, the Lead or Vice Lead who granted access |
+| `GrantedAtUtc` | `timestamptz` | Time of grant |
