@@ -17,6 +17,7 @@ Hiển thị:
 - Tiêu đề và tóm tắt.
 - Owner và Contributor.
 - Nội dung Markdown đã render an toàn.
+- Nút Like, Comment, Saved và Report nằm trong khối bài viết, dưới nội dung. Khu vực comment nằm ngay dưới các nút, trong cùng khối.
 - Danh sách tài liệu link và file.
 - Các lịch sharing liên quan.
 - Roadmap node liên quan nếu tích hợp Sprint 3.
@@ -61,7 +62,7 @@ Có hai chế độ:
 Mỗi lịch hiển thị:
 
 - Tiêu đề.
-- Thời gian.
+- Ngày, giờ bắt đầu và giờ kết thúc, không kèm tên múi giờ.
 - Hình thức Online, Offline hoặc Hybrid.
 - Địa điểm hoặc biểu tượng họp trực tuyến.
 - Người trình bày.
@@ -69,7 +70,7 @@ Mỗi lịch hiển thị:
 
 ## 6. Chi tiết lịch
 
-- Thời gian và múi giờ.
+- Ngày và giờ bắt đầu trên một dòng, ví dụ "Friday, December 4, 2026 · 01:23 AM", theo múi giờ của lịch. Không hiển thị giờ kết thúc, ngày kết thúc hay tên múi giờ.
 - Địa điểm hoặc link họp.
 - Danh sách Presenter cùng vai trò.
 - Nội dung liên quan.
@@ -105,8 +106,8 @@ Mỗi lịch hiển thị:
 
 ## 10. Tạo Sharing, Blog và Event
 
-- Sharing tạo một lịch có giờ bắt đầu/kết thúc, hình thức và địa điểm hoặc link họp. Summary mô tả nội dung. Link tài liệu HTTP(S) là bắt buộc. Ảnh bìa là tùy chọn.
-- Event dùng chung form lịch với Sharing, có thể thêm ảnh bìa và link đăng ký. Các bản ghi Sharing và Event hiển thị trong lịch, với dữ liệu thời gian và đối tượng được cập nhật tại lịch.
+- Sharing tạo một lịch có giờ bắt đầu, thời lượng dự kiến (30 phút đến 5 giờ, mỗi bước 30 phút, mặc định 1 giờ) và giờ kết thúc chỉ đọc bằng giờ bắt đầu cộng thời lượng, cùng hình thức và địa điểm hoặc link họp. Summary mô tả nội dung. Link tài liệu HTTP(S) là bắt buộc. Ảnh bìa là tùy chọn.
+- Event dùng chung form lịch với Sharing nhưng tự nhập giờ kết thúc, có thể thêm ảnh bìa và link đăng ký. Các bản ghi Sharing và Event hiển thị trong lịch, với dữ liệu thời gian và đối tượng được cập nhật tại lịch.
 - Các ban, thế hệ và vai trò CLB là các điều kiện độc lập. Người thuộc ít nhất một nhóm được chọn có quyền xem lịch đã công bố. Nontech chọn các ban Marketing, Media và Community đang hoạt động, cùng ban Nontech nếu có.
 - Thành viên tạo lịch nháp. Admin có thể công bố lịch ngay hoặc lưu nháp. Bộ lọc đối tượng được dùng cho danh sách, chi tiết, link họp và RSVP.
 - Blog có nội dung Markdown, ảnh bìa và ảnh chèn giữa bài. Người dùng chọn ảnh hoặc dán ảnh từ clipboard. Preview dùng ảnh tạm trong trình duyệt. Khi lưu, trình duyệt thu nhỏ ảnh về tối đa 1.600 px theo cạnh dài và nén trước khi gửi.

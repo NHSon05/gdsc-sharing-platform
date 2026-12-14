@@ -14,9 +14,9 @@ Không optimistic toggle trước khi server phản hồi nếu chưa có cơ ch
 
 ## 2. Khu vực Comment
 
-- Form comment nằm dưới bài viết.
-- Khi click vào comment. Hiển thị dialog bài viết đó lên sau đó hiên thị toàn bộ comment ở dưới bài viết.
-- Khi chưa click vào comment thì chưa xuất hiện comment.
+- Form comment kiểu bong bóng: avatar người dùng bên trái, ô nhập bo tròn với placeholder "Comment as {tên}", tự giãn theo nội dung, nút gửi ở góc phải. Enter để gửi, Shift+Enter xuống dòng, Esc hủy khi trả lời hoặc sửa. Bộ đếm ký tự chỉ hiện khi gần giới hạn 2.000.
+- Trên feed, bấm Comment mở dialog chỉ gồm tiêu đề bài và khu vực comment, không lặp lại nội dung bài.
+- Trên trang chi tiết, khu vực comment nằm trong khối bài viết, dưới các nút tương tác.
 - Hiển thị comment theo cũ nhất hoặc mới nhất.
 - Reply thụt vào một cấp.
 - Hiện “đã chỉnh sửa” khi có UpdatedAtUtc.
@@ -86,6 +86,6 @@ Không tham gia
 
 - Nút Like, Saved và RSVP có `aria-pressed` hoặc trạng thái tương đương.
 - Badge notification có nhãn đọc được.
-- Comment form có label và thông báo lỗi.
+- Comment form có `aria-label`, nút gửi có nhãn và thông báo lỗi.
 - Notification mới không tự cướp focus.
 - Màu chưa đọc luôn đi kèm kiểu chữ hoặc dấu hiệu khác.

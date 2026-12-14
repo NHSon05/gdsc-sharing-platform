@@ -333,6 +333,7 @@ export const en = {
       viewResource: "Open resource",
       register: "Register",
       localTime: "Vietnam time (UTC+7)",
+      duration: "Time estimate",
       invalidTime: "Choose an end time after the start time.",
       locationRequired: "Enter a location.",
       meetingRequired: "Enter a valid HTTP or HTTPS meeting link.",

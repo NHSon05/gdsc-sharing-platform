@@ -75,7 +75,6 @@ export function ScheduleDetailDialog({
   if (!schedule) return null;
 
   const startDate = new Date(schedule.startsAtUtc);
-  const endDate = new Date(schedule.endsAtUtc);
   const timeZone = schedule.timeZoneId || "UTC";
   const date = new Intl.DateTimeFormat(locale, { timeZone, dateStyle: "full" });
   const time = new Intl.DateTimeFormat(locale, {
@@ -84,7 +83,6 @@ export function ScheduleDetailDialog({
     minute: "2-digit",
   });
   const startDay = date.format(startDate);
-  const endDay = date.format(endDate);
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -185,15 +183,9 @@ export function ScheduleDetailDialog({
             {/* Time */}
             <div className="flex items-start gap-3 text-sm">
               <Clock className="mt-0.5 size-6 shrink-0 text-neutral-400" />
-              <div>
-                <p className="font-semibold text-neutral-900 dark:text-white">
-                  {startDay}
-                  {endDay !== startDay ? ` – ${endDay}` : ""}
-                </p>
-                <p className="text-xs text-neutral-500 dark:text-zinc-400">
-                  {time.format(startDate)} – {time.format(endDate)} ({timeZone})
-                </p>
-              </div>
+              <p className="font-semibold text-neutral-900 dark:text-white">
+                {startDay} · {time.format(startDate)}
+              </p>
             </div>
 
             {/* Location (Offline / Hybrid) */}

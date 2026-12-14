@@ -20,6 +20,7 @@ import {
   ScheduleAudienceFields,
   scheduleAudienceRequest,
 } from "./ScheduleAudienceFields";
+import { DURATIONS, addMinutes, durationLabel } from "./duration";
 
 const modes: DeliveryMode[] = ["Offline", "Online", "Hybrid"];
 
@@ -59,6 +60,7 @@ export function TimedPostForm({
   const [registrationUrl, setRegistrationUrl] = useState("");
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
+  const [minutes, setMinutes] = useState(60);
   const [mode, setMode] = useState<DeliveryMode>("Offline");
   const [location, setLocation] = useState("");
   const [meetingUrl, setMeetingUrl] = useState("");
@@ -69,6 +71,8 @@ export function TimedPostForm({
     clubRoleIds: [],
   });
   const isSharing = kind === "sharing";
+  // Sharing sessions pick a duration; the end time follows from it.
+  const endValue = isSharing ? addMinutes(start, minutes) : end;
 
   const save = async () => {
     if (busyRef.current) return;
@@ -77,7 +81,7 @@ export function TimedPostForm({
       setError(t("sharing.composer.requiredText"));
       return;
     }
-    if (!start || !end || start >= end) {
+    if (!start || !endValue || start >= endValue) {
       setError(t("sharing.composer.invalidTime"));
       return;
     }
@@ -124,7 +128,7 @@ export function TimedPostForm({
         sharingType: isSharing ? "Sharing" : "Event",
         deliveryMode: mode,
         startsAtLocal: start.length === 16 ? `${start}:00` : start,
-        endsAtLocal: end.length === 16 ? `${end}:00` : end,
+        endsAtLocal: endValue.length === 16 ? `${endValue}:00` : endValue,
         timeZoneId: "Asia/Ho_Chi_Minh",
         location: mode === "Online" ? null : location.trim(),
         meetingUrl: mode === "Offline" ? null : meetingUrl.trim(),
@@ -216,7 +220,9 @@ export function TimedPostForm({
           required={isSharing}
         />
         <div className="space-y-1">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div
+            className={`grid items-end gap-3 ${isSharing ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}
+          >
             <label className="space-y-1 text-xs font-semibold">
               {t("sharing.startsAt")}
               <Input
@@ -226,13 +232,30 @@ export function TimedPostForm({
                 required
               />
             </label>
+            {isSharing && (
+              <div className="flex min-w-0 flex-col space-y-1 text-xs font-semibold">
+                <span>{t("sharing.composer.duration")}</span>
+                <Dropdown
+                  label={t("sharing.composer.duration")}
+                  value={String(minutes)}
+                  onValueChange={(value) => setMinutes(Number(value))}
+                  options={DURATIONS.map((item) => ({
+                    value: String(item),
+                    label: durationLabel(item),
+                  }))}
+                />
+              </div>
+            )}
             <label className="space-y-1 text-xs font-semibold">
               {t("sharing.endsAt")}
               <Input
                 type="datetime-local"
-                value={end}
+                value={endValue}
                 min={start || undefined}
                 onChange={(event) => setEnd(event.target.value)}
+                readOnly={isSharing}
+                tabIndex={isSharing ? -1 : undefined}
+                className={isSharing ? "bg-muted cursor-default" : undefined}
                 required
               />
             </label>
