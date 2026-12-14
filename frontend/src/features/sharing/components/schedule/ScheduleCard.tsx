@@ -107,8 +107,7 @@ export function ScheduleCard({
           <div className="flex items-center gap-2">
             <span className="font-semibold text-neutral-900 dark:text-zinc-200">
               {format(startDate, "EEE, MMM d, yyyy")} •{" "}
-              {format(startDate, "HH:mm")} - {format(endDate, "HH:mm")} (
-              {schedule.timeZoneId || "UTC"})
+              {format(startDate, "HH:mm")} - {format(endDate, "HH:mm")}
             </span>
           </div>
 

@@ -343,6 +343,7 @@ export const vi: TranslationDictionary = {
       viewResource: "Mở tài liệu",
       register: "Đăng ký",
       localTime: "Giờ Việt Nam (UTC+7)",
+      duration: "Thời lượng dự kiến",
       invalidTime: "Giờ kết thúc phải sau giờ bắt đầu.",
       locationRequired: "Nhập địa điểm.",
       meetingRequired: "Nhập link họp HTTP hoặc HTTPS hợp lệ.",

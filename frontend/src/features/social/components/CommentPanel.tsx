@@ -10,6 +10,7 @@ import type { CommentResponse } from "../types/social.types";
 import { LoadMore, SocialError } from "./SocialFeedback";
 import { useRealtimeGroup } from "../realtime/RealtimeProvider";
 import { UserAvatar } from "@/components/ui/user-avatar";
+import { Loader2, SendHorizontal } from "lucide-react";
 
 function CommentForm({
   label,
@@ -26,49 +27,93 @@ function CommentForm({
   submit: (body: string) => Promise<unknown>;
   cancel?: () => void;
 }) {
+  const user = useSessionStore((s) => s.user);
   const [body, setBody] = useState(initial);
+  const send = async () => {
+    if (!body.trim() || pending) return;
+    try {
+      await submit(body.trim());
+      setBody("");
+    } catch {
+      /* Keep the draft for retry. */
+    }
+  };
   return (
     <form
-      className="space-y-2"
-      onSubmit={async (e) => {
+      className="flex items-start gap-2.5"
+      onSubmit={(e) => {
         e.preventDefault();
-        if (!body.trim() || pending) return;
-        try {
-          await submit(body.trim());
-          setBody("");
-        } catch {
-          /* Keep the draft for retry. */
-        }
+        void send();
       }}
     >
-      <label className="block space-y-1 text-sm font-medium">
-        {label}
-        <Textarea
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-          maxLength={2000}
-          required
-          rows={3}
-          disabled={pending}
-        />
-      </label>
-      <p className="text-muted-foreground text-xs">
-        {body.length}/2,000 · Markdown supported. HTML is not allowed.
-      </p>
-      <SocialError error={error} />
-      <div className="flex gap-2">
-        <Button type="submit" size="sm" disabled={pending || !body.trim()}>
-          {pending ? "Saving…" : "Submit"}
-        </Button>
+      <UserAvatar
+        name={user?.displayName}
+        avatarUrl={user?.avatarUrl}
+        size="sm"
+        className="mt-1 shrink-0"
+      />
+      <div className="min-w-0 flex-1 space-y-1">
+        <div className="focus-within:ring-brand/30 rounded-2xl bg-neutral-100 px-3.5 pt-2.5 pb-1.5 focus-within:ring-2 dark:bg-zinc-800">
+          <textarea
+            aria-label={label}
+            placeholder={
+              initial ? label : `Comment as ${user?.displayName ?? "you"}`
+            }
+            value={body}
+            onChange={(e) => setBody(e.target.value)}
+            onKeyDown={(e) => {
+              // Enter sends, Shift+Enter adds a new line.
+              if (
+                e.key === "Enter" &&
+                !e.shiftKey &&
+                !e.nativeEvent.isComposing
+              ) {
+                e.preventDefault();
+                void send();
+              }
+              if (e.key === "Escape" && cancel) cancel();
+            }}
+            maxLength={2000}
+            required
+            rows={1}
+            disabled={pending}
+            className="field-sizing-content max-h-48 w-full resize-none bg-transparent text-sm text-neutral-900 outline-none placeholder:text-neutral-500 disabled:opacity-50 dark:text-zinc-100 dark:placeholder:text-zinc-400"
+          />
+          <div className="flex items-center justify-end gap-2">
+            {body.length > 1800 && (
+              <span className="text-muted-foreground text-xs">
+                {body.length}/2,000
+              </span>
+            )}
+            <button
+              type="submit"
+              aria-label={pending ? "Sending" : "Send comment"}
+              disabled={pending || !body.trim()}
+              className="text-brand hover:bg-brand/10 rounded-full p-1.5 transition-colors disabled:cursor-not-allowed disabled:text-neutral-400 disabled:hover:bg-transparent dark:disabled:text-zinc-500"
+            >
+              {pending ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <SendHorizontal className="size-4" />
+              )}
+            </button>
+          </div>
+        </div>
+        <SocialError error={error} />
         {cancel && (
-          <Button type="button" size="sm" variant="ghost" onClick={cancel}>
-            Cancel
-          </Button>
+          <button
+            type="button"
+            onClick={cancel}
+            className="text-muted-foreground hover:text-foreground px-3.5 text-xs"
+          >
+            Press Esc to cancel
+          </button>
         )}
       </div>
     </form>
   );
 }
+
 type CommentMode =
   | { kind: "edit"; body: string; version: number }
   | { kind: "reply" | "hide" | "delete" };

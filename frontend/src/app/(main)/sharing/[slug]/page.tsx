@@ -197,18 +197,23 @@ export default function ContentDetailPage() {
         </div>
       )}
 
-      {/* Markdown Content Reader */}
+      {/* Markdown Content Reader, Action Bar and Comments */}
       <div className="rounded-3xl border border-neutral-200 bg-white p-6 shadow-2xs sm:p-10 dark:border-zinc-800 dark:bg-zinc-900/60">
         <MarkdownViewer content={bodyMarkdown} />
-      </div>
-
-      {/* Article Interaction & Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-neutral-200/80 bg-white p-4 px-6 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900/60">
-        <ContentDiscussion content={content} followHash />
-        {content.status === "Published" &&
-          !authors.some((author) => author.userId === currentUserId) && (
-            <ReportContentButton contentId={content.id} />
-          )}
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-neutral-100 pt-4 dark:border-zinc-800">
+          <ContentDiscussion content={content} followHash />
+          {content.status === "Published" &&
+            !authors.some((author) => author.userId === currentUserId) && (
+              <ReportContentButton contentId={content.id} />
+            )}
+        </div>
+        <div className="mt-4">
+          <CommentPanel
+            contentId={content.id}
+            canWrite={content.status === "Published"}
+            targetId={targetId}
+          />
+        </div>
       </div>
 
       {/* Attachments and Resources Section */}
@@ -249,15 +254,6 @@ export default function ContentDetailPage() {
           </div>
         </section>
       )}
-
-      {/* Full Comments & Discussion Section */}
-      <section className="space-y-6 rounded-3xl border border-neutral-200 bg-white p-6 shadow-2xs sm:p-10 dark:border-zinc-800 dark:bg-zinc-900/60">
-        <CommentPanel
-          contentId={content.id}
-          canWrite={content.status === "Published"}
-          targetId={targetId}
-        />
-      </section>
     </article>
   );
 }

@@ -5,61 +5,12 @@ import { Dialog } from "@base-ui/react/dialog";
 import { Bookmark, Heart, MessageCircle, X, Loader2 } from "lucide-react";
 import { useIsMutating } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import {
-  MarkdownViewer,
-  ResourceList,
-  useContentBySlugQuery,
-  type ContentSummary,
-} from "@/features/sharing";
+import type { ContentSummary } from "@/features/sharing";
 import { useTranslation } from "@/core/i18n/i18n.context";
 import { useInteraction } from "../hooks/use-social";
 import { socialKeys } from "../queries/social.keys";
 import { CommentPanel } from "./CommentPanel";
 import { SocialError } from "./SocialFeedback";
-import { LoadingState } from "@/components/ui/loading-state";
-
-function DiscussionBody({
-  content,
-  targetId,
-}: {
-  content: ContentSummary;
-  targetId?: string;
-}) {
-  const detail = useContentBySlugQuery(content.slug);
-  return (
-    <div className="space-y-6">
-      <p className="text-sm text-neutral-600 dark:text-zinc-400">
-        {content.summary}
-      </p>
-
-      {detail.isPending && (
-        <LoadingState
-          className="min-h-0 justify-start py-4 text-xs"
-          iconClassName="size-4"
-          label="Loading article…"
-        />
-      )}
-
-      <SocialError error={detail.error} retry={() => void detail.refetch()} />
-
-      {detail.data && (
-        <>
-          <div className="rounded-xl border border-neutral-100 bg-neutral-50/50 p-4 dark:border-zinc-800 dark:bg-zinc-800/40">
-            <MarkdownViewer content={detail.data.bodyMarkdown} />
-          </div>
-
-          <ResourceList resources={detail.data.resources} />
-
-          <CommentPanel
-            contentId={content.id}
-            canWrite={detail.data.content.status === "Published"}
-            targetId={targetId}
-          />
-        </>
-      )}
-    </div>
-  );
-}
 
 export function ContentDiscussion({
   content,
@@ -179,10 +130,16 @@ export function ContentDiscussion({
               </div>
 
               <Dialog.Description className="sr-only">
-                Article discussion, comments, and replies.
+                Comments and replies.
               </Dialog.Description>
 
-              {open && <DiscussionBody content={content} targetId={targetId} />}
+              {open && (
+                <CommentPanel
+                  contentId={content.id}
+                  canWrite={content.status === "Published"}
+                  targetId={targetId}
+                />
+              )}
             </Dialog.Popup>
           </Dialog.Portal>
         </Dialog.Root>
