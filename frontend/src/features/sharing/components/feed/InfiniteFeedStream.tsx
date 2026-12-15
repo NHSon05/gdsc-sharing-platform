@@ -6,7 +6,7 @@ import { useTagsQuery } from "../../hooks/use-tags-query";
 import { useSchedulesQuery } from "../../hooks/use-schedules-query";
 import { useCurrentTime } from "../../hooks/use-schedule-realtime";
 import { ScheduleCard } from "../schedule/ScheduleCard";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { FeedPostCard } from "./FeedPostCard";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -21,6 +21,7 @@ interface InfiniteFeedStreamProps {
 
 export function InfiniteFeedStream({ className }: InfiniteFeedStreamProps) {
   const { t } = useTranslation();
+  const search = useSearchParams().get("search")?.trim() || undefined;
 
   const [selectedTagId, setSelectedTagId] = useState<string | undefined>(
     undefined
@@ -41,6 +42,7 @@ export function InfiniteFeedStream({ className }: InfiniteFeedStreamProps) {
     refetch,
   } = useInfiniteContentsQuery(
     {
+      search,
       tagId: selectedTagId,
       sort: "newest",
     },
@@ -59,15 +61,16 @@ export function InfiniteFeedStream({ className }: InfiniteFeedStreamProps) {
   ).toISOString();
   const { data: scheduleData } = useSchedulesQuery(
     { from, pageSize: 20 },
-    { refetchInterval: 60_000 }
+    { refetchInterval: 60_000, enabled: !search }
   );
-  const sessions = selectedTagId
-    ? []
-    : (scheduleData?.items ?? []).filter(
-        ({ status, endsAtUtc }) =>
-          (status === "Scheduled" || status === "Ongoing") &&
-          Date.parse(endsAtUtc) > now.getTime()
-      );
+  const sessions =
+    selectedTagId || search
+      ? []
+      : (scheduleData?.items ?? []).filter(
+          ({ status, endsAtUtc }) =>
+            (status === "Scheduled" || status === "Ongoing") &&
+            Date.parse(endsAtUtc) > now.getTime()
+        );
 
   // Infinite scroll trigger via IntersectionObserver
   const sentinelRef = useRef<HTMLDivElement | null>(null);

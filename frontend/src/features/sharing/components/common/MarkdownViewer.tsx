@@ -84,6 +84,9 @@ function markdownPageHref(href: string, pathname: string): string | null {
 
 function MarkdownLink({ href, children }: { href: string; children: string }) {
   const pathname = usePathname();
+  const target = URL.parse(href, "https://app.invalid");
+  if (!target || !["https:", "http:", "mailto:", "tel:"].includes(target.protocol))
+    return <>{children}</>;
   const pageHref = markdownPageHref(href.trim(), pathname);
   const className =
     "font-medium text-blue-600 underline underline-offset-2 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300";

@@ -5,6 +5,7 @@ using GdscSharingPlatform.Application.Common.Security;
 using GdscSharingPlatform.Application.Features.Auth.Interfaces;
 using GdscSharingPlatform.Application.Features.Memberships.Interfaces;
 using GdscSharingPlatform.Application.Features.Profile.Interfaces;
+using GdscSharingPlatform.Application.Features.Search;
 using GdscSharingPlatform.Domain.Enums;
 using GdscSharingPlatform.Infrastructure.Email;
 using GdscSharingPlatform.Infrastructure.Identity;
@@ -165,6 +166,7 @@ public static class DependencyInjection
         services.AddScoped<IDepartmentService, DepartmentService>();
         services.AddScoped<IGenerationService, GenerationService>();
         services.AddScoped<IMemberMembershipService, MemberMembershipService>();
+        services.AddScoped<IGlobalSearchService, GlobalSearchService>();
         services.AddScoped<IMemberDirectoryService, MemberDirectoryService>();
         services.AddScoped<IUserSessionService, UserSessionService>();
         services.AddScoped<IExternalLoginService, ExternalLoginService>();
@@ -179,6 +181,7 @@ public static class DependencyInjection
         services.AddScoped<RoadmapOperations>();
         services.AddScoped<GdscSharingPlatform.Infrastructure.Services.Sharing.SharingOperations>();
         services.AddScoped<GdscSharingPlatform.Infrastructure.Services.Sharing.SocialOperations>();
+        services.AddScoped<GdscSharingPlatform.Application.Features.Assignments.IAssignmentService, Services.Assignments.AssignmentService>();
         services.AddScoped<GdscSharingPlatform.Application.Features.Sharing.IContentInteractionService, GdscSharingPlatform.Infrastructure.Services.Sharing.ContentInteractionService>();
         services.AddScoped<GdscSharingPlatform.Application.Features.Sharing.IContentCommentService, GdscSharingPlatform.Infrastructure.Services.Sharing.ContentCommentService>();
         services.AddScoped<GdscSharingPlatform.Application.Features.Sharing.IScheduleRsvpService, GdscSharingPlatform.Infrastructure.Services.Sharing.ScheduleRsvpService>();

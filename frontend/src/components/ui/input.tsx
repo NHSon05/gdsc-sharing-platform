@@ -33,7 +33,7 @@ export interface TextFieldProps extends Omit<
   trailingValue?: string | { label: string; onClick?: () => void };
   /** Input size */
   sizeVariant?: "sm" | "md" | "lg";
-  /** "search" adds a search icon, a clear button and the muted search surface */
+  /** "search" adds a search icon and a clear button */
   variant?: "default" | "search";
 }
 
@@ -160,7 +160,7 @@ const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
             !isError &&
               !disabled &&
               isSearch &&
-              "border-neutral-200 bg-neutral-100/80 dark:bg-zinc-900",
+              "border-neutral-200 dark:bg-zinc-900",
             // Focus state (Brand glow per design system)
             !isError &&
               !disabled &&

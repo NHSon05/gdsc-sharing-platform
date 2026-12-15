@@ -238,7 +238,8 @@ docker compose \
 
 Prerequisites:
 
-- PostgreSQL is running.
+- PostgreSQL 17 is running with [pgvector](https://github.com/pgvector/pgvector) 0.7+ and the PostgreSQL contrib extensions `pg_trgm` and `unaccent` available. The migration enables these extensions in `public`, so the database owner may need to install them first.
+- Compose includes pgvector. Before switching an existing Alpine database to the new image, back up the database and check locale compatibility. Rebuild any indexes affected by collation changes. From `backend`, run `docker-compose up -d --build --wait` to recreate the services with the existing volume.
 - Correct .NET SDK installed according to `global.json`.
 
 On macOS or Linux:
@@ -319,6 +320,16 @@ Frontend runs at:
 ```text
 http://localhost:3000
 ```
+
+### Google Maps location suggestions
+
+The location field accepts manual entry and opens Google Maps searches without a key.
+For inline [place autocomplete](https://developers.google.com/maps/documentation/javascript/place-autocomplete-new),
+enable Maps JavaScript API and Places API (New) in a billing-enabled Google Cloud project.
+Set `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` in `frontend/.env` and restart Next.js or rebuild for deployment.
+This browser key is public. [Restrict it](https://developers.google.com/maps/api-security-best-practices)
+to those APIs and allowed website referrers such as `http://localhost:3000/*`.
+Use a separate production key restricted to your production domain.
 
 ### Google login through the Next.js BFF
 

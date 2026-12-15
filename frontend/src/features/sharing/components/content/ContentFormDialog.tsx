@@ -1,7 +1,7 @@
 "use client";
 
 import { Textarea } from "@/components/ui/input";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { BookOpen, CalendarDays, Presentation } from "lucide-react";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Button } from "@/components/ui/button";
@@ -78,6 +78,9 @@ function BlogForm({
     initialData?.tags.map(({ id }) => id) ?? []
   );
   const [error, setError] = useState<string>();
+  const [attempted, setAttempted] = useState(false);
+  const summaryErrorId = useId();
+  const missingSummary = attempted && !summary.trim();
   const [pending, setPending] = useState(false);
   const [createdDraft, setCreatedDraft] = useState<ContentResponse>();
   const slug =
@@ -98,11 +101,14 @@ function BlogForm({
     }
   };
 
-  const save = async () => {
+  const save = async (form: HTMLFormElement) => {
     if (busyRef.current) return;
     setError(undefined);
     if (!title.trim() || !summary.trim() || !markdown.trim()) {
-      setError(t("sharing.composer.requiredBlog"));
+      setAttempted(true);
+      requestAnimationFrame(() =>
+        form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+      );
       return;
     }
     const finalSlug = slug || `blog-${crypto.randomUUID().slice(0, 8)}`;
@@ -164,10 +170,11 @@ function BlogForm({
 
   return (
     <form
+      noValidate
       className="space-y-4"
       onSubmit={(event) => {
         event.preventDefault();
-        void save();
+        void save(event.currentTarget);
       }}
     >
       {error && (
@@ -181,20 +188,33 @@ function BlogForm({
       <fieldset disabled={pending} className="space-y-4">
         <TextField
           label={t("sharing.contentTitle")}
+          error={
+            attempted && !title.trim() && t("sharing.composer.requiredTitle")
+          }
           value={title}
           onChange={(event) => setTitle(event.target.value)}
           maxLength={200}
           required
         />
         <label className="block space-y-1 text-xs font-semibold">
-          {t("sharing.summary")}
+          {t("sharing.summary")}{" "}
+          <span aria-hidden="true" className="text-rose-500">
+            *
+          </span>
           <Textarea
             value={summary}
+            aria-invalid={missingSummary}
+            aria-describedby={missingSummary ? summaryErrorId : undefined}
             onChange={(event) => setSummary(event.target.value)}
             rows={3}
             maxLength={1000}
             required
           />
+          {missingSummary && (
+            <span id={summaryErrorId} className="text-destructive block">
+              {t("sharing.composer.requiredSummary")}
+            </span>
+          )}
         </label>
         <CoverImageField
           value={cover}
@@ -205,8 +225,19 @@ function BlogForm({
           onRemove={() => setCover("")}
         />
         <div className="space-y-1">
-          <p className="text-xs font-semibold">{t("sharing.bodyMarkdown")}</p>
+          <p className="text-xs font-semibold">
+            {t("sharing.bodyMarkdown")}{" "}
+            <span aria-hidden="true" className="text-rose-500">
+              *
+            </span>
+          </p>
           <MarkdownEditor
+            required
+            error={
+              attempted && !markdown.trim()
+                ? t("sharing.composer.requiredBody")
+                : undefined
+            }
             value={markdown}
             onChange={setMarkdown}
             onImage={stageImage}

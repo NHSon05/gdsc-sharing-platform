@@ -34,6 +34,7 @@ async function proxy(request: NextRequest) {
   try {
     const response = await backendFetch(path + request.nextUrl.search, {
       method: request.method,
+      signal: request.method === "GET" ? request.signal : undefined,
       headers,
       body: ["GET", "HEAD"].includes(request.method)
         ? undefined

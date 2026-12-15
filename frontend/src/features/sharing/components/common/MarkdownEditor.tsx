@@ -23,6 +23,8 @@ interface MarkdownEditorProps {
   onChange: (value: string) => void;
   onImage?: (file: File) => string | undefined;
   placeholder?: string;
+  required?: boolean;
+  error?: string;
   minHeight?: string;
   className?: string;
 }
@@ -32,10 +34,13 @@ export function MarkdownEditor({
   onChange,
   onImage,
   placeholder,
+  required,
+  error,
   minHeight = "min-h-72",
   className,
 }: MarkdownEditorProps) {
   const { t } = useTranslation();
+  const errorId = React.useId();
   const [activeTab, setActiveTab] = useState<"write" | "preview">("write");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const imageInput = useRef<HTMLInputElement>(null);
@@ -113,6 +118,7 @@ export function MarkdownEditor({
           <button
             type="button"
             onClick={() => setActiveTab("preview")}
+            disabled={required && !value.trim()}
             aria-pressed={activeTab === "preview"}
             className={`flex items-center gap-1.5 rounded-md px-3 py-1 text-xs font-semibold transition-all ${
               activeTab === "preview"
@@ -224,9 +230,17 @@ export function MarkdownEditor({
 
       {/* Editor Body */}
       <div className="p-3">
+        {error && (
+          <p id={errorId} className="text-destructive mb-2 text-sm">
+            {error}
+          </p>
+        )}
         {activeTab === "write" ? (
           <textarea
             ref={textareaRef}
+            required={required}
+            aria-invalid={!!error}
+            aria-describedby={error ? errorId : undefined}
             aria-label={t("sharing.bodyMarkdown")}
             value={value}
             onChange={(e) => onChange(e.target.value)}

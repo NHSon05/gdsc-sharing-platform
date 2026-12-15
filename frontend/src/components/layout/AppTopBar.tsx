@@ -1,20 +1,18 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { Dialog } from "@base-ui/react/dialog";
 import { Popover } from "@base-ui/react/popover";
-import { ChevronDown, LogOut, Menu, Search, UserRound, X } from "lucide-react";
+import { ChevronDown, LogOut, Menu, UserRound, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import logo from "@/assets/images/logo.svg";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { Button } from "@/components/ui/button";
-import { TextField } from "@/components/ui/input";
 import { UserAvatar } from "@/components/ui/user-avatar";
 import { useLogoutMutation } from "@/features/auth/hooks/use-logout-mutation";
 import type { CurrentUserDto } from "@/features/auth/types/auth.types";
+import { GlobalSearch } from "@/features/search";
 import { NotificationBell } from "@/features/social";
 import { AppSidebar } from "./AppSidebar";
 
@@ -122,21 +120,6 @@ function AccountMenu({ user }: { user: CurrentUserDto }) {
 }
 
 export function AppTopBar({ user }: { user: CurrentUserDto }) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const search =
-    pathname === "/sharing" ? (searchParams.get("search") ?? "") : "";
-
-  function handleSearch(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const value = new FormData(event.currentTarget).get("search");
-    const query = typeof value === "string" ? value.trim() : "";
-    router.push(
-      query ? `/sharing?${new URLSearchParams({ search: query })}` : "/sharing"
-    );
-  }
-
   return (
     <header className="border-border/85 bg-card sticky top-0 z-30 border-b">
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-2.5 sm:px-6 md:grid-cols-[auto_minmax(0,1fr)_auto_auto] lg:px-8">
@@ -154,32 +137,9 @@ export function AppTopBar({ user }: { user: CurrentUserDto }) {
           </Link>
         </div>
 
-        <form
-          role="search"
-          aria-label="Search sharing posts"
-          onSubmit={handleSearch}
-          className="col-start-1 row-start-2 min-w-0 md:col-start-2 md:row-start-1 md:max-w-xl"
-        >
-          <TextField
-            key={search}
-            variant="search"
-            name="search"
-            aria-label="Search posts"
-            defaultValue={search}
-            placeholder="Search posts…"
-            startIcon={
-              <Button
-                type="submit"
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Submit post search"
-                className="-ml-1 size-7"
-              >
-                <Search aria-hidden="true" />
-              </Button>
-            }
-          />
-        </form>
+        <div className="col-start-1 row-start-2 min-w-0 md:col-start-2 md:row-start-1 md:max-w-xl">
+          <GlobalSearch userId={user.id} />
+        </div>
 
         <div
           role="group"

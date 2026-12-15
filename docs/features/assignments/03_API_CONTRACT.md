@@ -5,12 +5,16 @@
 - Errors are ProblemDetails. Updates use `ETag` / `If-Match`; a stale version returns `412`.
 - Rate limits: submitting uses `sharing-submit`; management actions use `social-edit`.
 
+Use the quoted assignment `version` for edits, publish, close, delete and assignee replacement. Use the submission `version` for review and resubmission. Omit `If-Match` on first submission. A second unversioned submission returns `409`. Create, detail and write responses with a version also return `ETag`.
+
 ## 1. Endpoints
 
 | Method | Route | Permission | Result |
 |---|---|---|---|
 | `GET` | `/managed?status&departmentId&page&pageSize` | Manager | `200` page of assignments in departments the user manages (Admin: all) |
 | `GET` | `/managed/departments` | Anyone | `200` departments the user can assign work in (empty for plain members) |
+| `GET` | `/managed/departments/{departmentId}/members` | Manager of department | `200` active department members |
+| `PUT` / `DELETE` | `/managed/departments/{departmentId}/assigners/{userId}` | Admin, or active Lead or Vice Lead of the department | `204` grant or revoke assigning rights |
 | `POST` | `/` | Manages `departmentId` | `201` + `Location` |
 | `PATCH` | `/{id}` | Manages the assignment's department | `200` |
 | `DELETE` | `/{id}` | Same, `Draft` only | `204` |
@@ -38,7 +42,7 @@
 }
 
 // PATCH /api/v1/assignments/{id}  (all fields optional)
-{ "title": "...", "instructions": "...", "dueAtUtc": "...", "roadmapNodeId": null, "departmentId": "guid" }
+{ "title": "...", "instructions": "...", "dueAtUtc": "...", "roadmapNodeId": null, "departmentId": "guid", "assigneeIds": ["guid"] }
 
 // PUT /api/v1/assignments/{id}/assignees
 { "userIds": ["guid"] }
@@ -50,7 +54,11 @@
 { "decision": "Approve | RequestChanges", "note": "..." }
 ```
 
+PATCH can update details and the assignee list atomically. Omitting `instructions` or `roadmapNodeId` preserves it. Sending null clears it.
+
 ## 3. Responses
+
+Lists return `items`, `totalCount`, `page`, `pageSize` (1–100). Managed pages also include `stats` with `open`, `pendingReview` and distinct `participants` across all matching pages. Mine excludes drafts and includes changes requested in `todo`.
 
 ```jsonc
 // AssignmentResponse
@@ -67,6 +75,8 @@
   "submittedCount": 8,
   "pendingReviewCount": 3,
   "canManage": true,
+  "isAssignee": false,
+  "version": 1,
   "mySubmission": null /* SubmissionResponse | null */
 }
 
@@ -80,7 +90,8 @@
   "submittedAtUtc": "...",
   "isLate": false,
   "reviewNote": "...",
-  "reviewedAtUtc": "..."
+  "reviewedAtUtc": "...",
+  "version": 0 /* null for NotSubmitted */
 }
 ```
 

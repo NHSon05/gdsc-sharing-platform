@@ -8,9 +8,16 @@ export const metadata = {
 
 export default async function RoadmapDetailPage({
   params,
+  searchParams,
 }: {
+  searchParams: Promise<{ node?: string }>;
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  return <VisualRoadmapView slugOrId={id} />;
+  return (
+    <VisualRoadmapView
+      slugOrId={id}
+      initialNodeId={(await searchParams).node}
+    />
+  );
 }

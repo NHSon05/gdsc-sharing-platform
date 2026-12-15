@@ -57,7 +57,7 @@ export function getScheduleRealtimeState(
   const current = now.getTime();
 
   // 1. LIVE right now (session is in progress)
-  if (current >= start && current <= end) {
+  if (current >= start && current < end) {
     return {
       isLive: true,
       isUpcoming: false,

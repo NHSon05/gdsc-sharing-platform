@@ -25,6 +25,7 @@ import {
   useCurrentTime,
 } from "@/features/sharing/hooks/use-schedule-realtime";
 import { useSchedulesQuery } from "@/features/sharing/hooks/use-schedules-query";
+import { recentSessions, recentWindowMs } from "./recent-sessions";
 
 const panel = "min-w-0 rounded-2xl bg-card p-4 text-card-foreground";
 const compactLink =
@@ -38,19 +39,35 @@ function UpcomingSessions() {
   const [isCreatingEvent, setIsCreatingEvent] = useState(false);
   const now = useCurrentTime();
   const windowSize = 15 * 60 * 1000;
-  const from = new Date(
-    Math.floor(now.getTime() / windowSize) * windowSize
-  ).toISOString();
+  const bucket = Math.floor(now.getTime() / windowSize) * windowSize;
+  const from = new Date(bucket).toISOString();
   const query = useSchedulesQuery(
     { from, pageSize: 3 },
     { refetchInterval: 60_000 }
   );
-  const sessions = (query.data?.items ?? [])
-    .filter(
-      ({ endsAtUtc, status }) =>
-        Date.parse(endsAtUtc) > now.getTime() && status !== "Cancelled"
-    )
-    .slice(0, 3);
+  const upcoming = (query.data?.items ?? []).filter(
+    ({ endsAtUtc, status }) =>
+      Date.parse(endsAtUtc) > now.getTime() &&
+      (status === "Scheduled" || status === "Ongoing")
+  );
+  // Keep recent sessions from taking the three upcoming slots during API pagination.
+  const recent = useSchedulesQuery(
+    {
+      from: new Date(bucket - recentWindowMs).toISOString(),
+      to: new Date(bucket + windowSize).toISOString(),
+      pageSize: 100,
+    },
+    { enabled: query.isSuccess && upcoming.length < 3, refetchInterval: 60_000 }
+  );
+  const sessions = [
+    ...upcoming,
+    ...recentSessions(recent.data?.items ?? [], now),
+  ].slice(0, 3);
+  const failed = query.isError
+    ? query
+    : !sessions.length && recent.isError
+      ? recent
+      : null;
 
   return (
     <section className={panel} aria-label="Upcoming">
@@ -70,16 +87,16 @@ function UpcomingSessions() {
           View all <ArrowUpRight aria-hidden="true" className="size-3.5" />
         </Link>
       </div>
-      {query.isPending ? (
+      {query.isPending || (!sessions.length && recent.isLoading) ? (
         <p role="status" className="text-muted-foreground pt-3 text-sm">
           Loading sessions…
         </p>
-      ) : query.isError ? (
+      ) : failed ? (
         <div className="text-muted-foreground grid gap-1 pt-3 text-sm">
           <p>Unable to load sessions.</p>
           <button
             type="button"
-            onClick={() => void query.refetch()}
+            onClick={() => void failed.refetch()}
             className={compactLink + " w-fit cursor-pointer"}
           >
             Retry
@@ -103,9 +120,11 @@ function UpcomingSessions() {
                         Live now
                       </span>
                     )}
-                    {!realtime.isLive && realtime.relativeTimeText && (
+                    {!realtime.isLive && (
                       <span className="text-muted-foreground text-xs">
-                        {realtime.relativeTimeText}
+                        {realtime.isPast
+                          ? t("sharing.statusEnded")
+                          : realtime.relativeTimeText}
                       </span>
                     )}
                   </div>

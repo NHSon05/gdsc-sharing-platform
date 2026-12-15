@@ -56,6 +56,8 @@ public sealed class MemberDirectoryService(
                 departments.Any(department => department.ClubMembershipId == membership.Id));
 
         var users = activeUsers.Where(user => memberships.Any(membership => membership.UserId == user.Id));
+        if (query.MemberId is { } memberId)
+            users = users.Where(user => user.Id == memberId);
         var total = await users.CountAsync(cancellationToken);
         var pageUsers = await users.OrderBy(user => user.DisplayName ?? user.FullName).ThenBy(user => user.Id)
             .Skip((query.Page - 1) * query.PageSize).Take(query.PageSize)

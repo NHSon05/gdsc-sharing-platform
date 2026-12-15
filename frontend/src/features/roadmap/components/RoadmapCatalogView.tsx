@@ -176,11 +176,11 @@ export function RoadmapCatalogView() {
       {/* Roadmaps Grid */}
       <div className="mt-8">
         {isLoading ? (
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {[1, 2, 3, 4, 5, 6].map((idx) => (
               <div
                 key={idx}
-                className="h-13 animate-pulse rounded-xl border border-neutral-200/60 bg-neutral-100/70 dark:border-zinc-800 dark:bg-zinc-900/60"
+                className="bg-card h-13 animate-pulse rounded-2xl"
               />
             ))}
           </div>

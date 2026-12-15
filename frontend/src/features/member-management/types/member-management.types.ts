@@ -108,6 +108,7 @@ export const memberDirectoryRoles = ["Lead", "SubLead", "Member"] as const;
 export type MemberDirectoryRole = (typeof memberDirectoryRoles)[number];
 
 export interface MemberDirectoryQuery {
+  memberId?: string;
   generation?: number;
   role?: MemberDirectoryRole;
   department?: string;

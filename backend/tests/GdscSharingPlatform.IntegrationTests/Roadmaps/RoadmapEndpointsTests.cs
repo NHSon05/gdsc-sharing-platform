@@ -313,7 +313,10 @@ public sealed partial class RoadmapEndpointsTests : IAsyncLifetime
         var socialPutPaths = new HashSet<string>
         {
             "/api/sharing/contents/{contentId}/like", "/api/sharing/contents/{contentId}/saved",
-            "/api/sharing/comments/{commentId}", "/api/sharing/schedules/{scheduleId}/rsvp"
+            "/api/sharing/comments/{commentId}", "/api/sharing/schedules/{scheduleId}/rsvp",
+            // Assignments: assigner grants are idempotent; assignees and submission are full replacements.
+            "/api/v1/assignments/managed/departments/{departmentId}/assigners/{userId}",
+            "/api/v1/assignments/{id}/assignees", "/api/v1/assignments/{id}/submission"
         };
         foreach (var path in paths.EnumerateObject().Where(p => !socialPutPaths.Contains(p.Name)))
         {

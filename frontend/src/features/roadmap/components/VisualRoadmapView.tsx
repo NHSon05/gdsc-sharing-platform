@@ -19,7 +19,6 @@ import { Badge } from "@/components/ui/badge";
 import { useSessionStore } from "@/core/session/session.store";
 import { selectCurrentUser } from "@/core/session/session.selectors";
 import { isAdmin } from "@/features/auth/utils/rbac";
-import type { RoadmapNodeDto } from "../types/roadmap.types";
 import {
   ArrowLeft,
   Compass,
@@ -33,9 +32,13 @@ import { LoadingState } from "@/components/ui/loading-state";
 
 interface VisualRoadmapViewProps {
   slugOrId: string;
+  initialNodeId?: string;
 }
 
-export function VisualRoadmapView({ slugOrId }: VisualRoadmapViewProps) {
+export function VisualRoadmapView({
+  slugOrId,
+  initialNodeId,
+}: VisualRoadmapViewProps) {
   const user = useSessionStore(selectCurrentUser);
   const userIsAdmin = isAdmin(user);
 
@@ -47,7 +50,9 @@ export function VisualRoadmapView({ slugOrId }: VisualRoadmapViewProps) {
   } = useRoadmapDetailQuery(slugOrId, userIsAdmin);
 
   // Active selected node for the drawer
-  const [selectedNode, setSelectedNode] = useState<RoadmapNodeDto | null>(null);
+  const [selectedNodeId, setSelectedNodeId] = useState(initialNodeId);
+  const selectedNode =
+    roadmap?.nodes.find((n) => n.id === selectedNodeId) ?? null;
 
   // Admin dialog open states
   const [isAddNodeOpen, setIsAddNodeOpen] = useState(false);
@@ -67,14 +72,6 @@ export function VisualRoadmapView({ slugOrId }: VisualRoadmapViewProps) {
     selectedNode?.id ?? ""
   );
 
-  const handleSelectNodeById = (nodeId: string) => {
-    if (!roadmap) return;
-    const target = roadmap.nodes.find((n) => n.id === nodeId);
-    if (target) {
-      setSelectedNode(target);
-    }
-  };
-
   const handleSavePositions = async (
     updatedNodes: { id: string; positionX: number; positionY: number }[]
   ) => {
@@ -86,12 +83,8 @@ export function VisualRoadmapView({ slugOrId }: VisualRoadmapViewProps) {
     nodeId: string,
     currentActive: boolean
   ) => {
-    await setNodeStatusMutation.mutateAsync({ isActive: !currentActive });
-    if (selectedNode && selectedNode.id === nodeId) {
-      setSelectedNode((prev) =>
-        prev ? { ...prev, isActive: !currentActive } : null
-      );
-    }
+    if (nodeId === selectedNodeId)
+      await setNodeStatusMutation.mutateAsync({ isActive: !currentActive });
   };
 
   const handleDeleteEdge = async (edgeId: string) => {
@@ -225,7 +218,7 @@ export function VisualRoadmapView({ slugOrId }: VisualRoadmapViewProps) {
           roadmap={roadmap}
           isAdmin={userIsAdmin}
           selectedNodeId={selectedNode?.id ?? null}
-          onSelectNode={(node) => setSelectedNode(node)}
+          onSelectNode={(node) => setSelectedNodeId(node?.id)}
           onSavePositions={handleSavePositions}
           isSavingPositions={savePositionsMutation.isPending}
           onOpenAddNode={() => setIsAddNodeOpen(true)}
@@ -238,8 +231,8 @@ export function VisualRoadmapView({ slugOrId }: VisualRoadmapViewProps) {
           roadmapId={roadmap.id}
           node={selectedNode}
           isOpen={selectedNode !== null}
-          onClose={() => setSelectedNode(null)}
-          onSelectNodeById={handleSelectNodeById}
+          onClose={() => setSelectedNodeId(undefined)}
+          onSelectNodeById={setSelectedNodeId}
           isAdmin={userIsAdmin}
           onOpenAddResource={(nId) => setResourceNodeId(nId)}
           onToggleNodeStatus={handleToggleNodeStatus}

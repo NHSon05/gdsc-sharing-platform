@@ -74,10 +74,10 @@ export default function ContentDetailPage() {
         <Button
           variant="outline"
           className="mt-6"
-          onClick={() => router.push("/sharing")}
+          onClick={() => router.push("/")}
         >
           <ArrowLeft className="mr-2 size-4" />
-          <span>Back to Sharing</span>
+          <span>{t("common.backToHome")}</span>
         </Button>
       </div>
     );
@@ -87,18 +87,7 @@ export default function ContentDetailPage() {
   const primaryAuthor = authors.find((a) => a.role === "Owner") || authors[0];
 
   return (
-    <article className="mx-auto space-y-8 p-4 px-10">
-      {/* Top Back Navigation */}
-      <div>
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 text-sm font-semibold text-neutral-500 transition-colors hover:text-neutral-900 dark:text-zinc-400 dark:hover:text-white"
-        >
-          <ArrowLeft className="size-6" />
-          <span>Back to all content</span>
-        </Link>
-      </div>
-
+    <article className="mx-auto">
       {/* Header Info */}
       <header className="space-y-4">
         {/* Tags and Status */}
@@ -198,7 +187,7 @@ export default function ContentDetailPage() {
       )}
 
       {/* Markdown Content Reader, Action Bar and Comments */}
-      <div className="rounded-3xl border border-neutral-200 bg-white p-6 shadow-2xs sm:p-10 dark:border-zinc-800 dark:bg-zinc-900/60">
+      <div className="rounded-3xl border border-neutral-200 bg-white p-4 shadow-2xs dark:border-zinc-800 dark:bg-zinc-900/60">
         <MarkdownViewer content={bodyMarkdown} />
         <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-neutral-100 pt-4 dark:border-zinc-800">
           <ContentDiscussion content={content} followHash />

@@ -251,7 +251,7 @@ export function ScheduleCard({
       </div>
 
       {/* Right Column: Action Affordance */}
-      <div className="flex shrink-0 items-center justify-between border-t border-neutral-100 pt-3 @min-[42rem]/session-list:w-32 @min-[42rem]/session-list:flex-col @min-[42rem]/session-list:items-end @min-[42rem]/session-list:justify-center @min-[42rem]/session-list:border-t-0 @min-[42rem]/session-list:pt-0 @min-[42rem]/session-list:pl-4 dark:border-zinc-800/80">
+      <div className="flex shrink-0 items-center justify-end border-t border-neutral-100 pt-3 @min-[42rem]/session-list:w-32 @min-[42rem]/session-list:flex-col @min-[42rem]/session-list:items-end @min-[42rem]/session-list:justify-center @min-[42rem]/session-list:border-t-0 @min-[42rem]/session-list:pt-0 @min-[42rem]/session-list:pl-4 dark:border-zinc-800/80">
         <div className="group-hover:bg-brand group-hover:border-brand flex items-center gap-1.5 rounded-xl border border-neutral-200/80 bg-neutral-50/80 px-3 py-1.5 text-xs font-semibold text-neutral-700 transition-all duration-150 group-hover:text-white dark:border-zinc-800 dark:bg-zinc-800/80 dark:text-zinc-300">
           <span>{t("common.viewDetail") || "Xem chi tiết"}</span>
           <ArrowRight className="size-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />

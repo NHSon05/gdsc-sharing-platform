@@ -80,7 +80,46 @@ for (const [hookName, apiName, keyName] of [
   });
 }
 
-test("homepage requests three schedules with a 60-second polling interval", () => {
+test("recent sessions expire exactly 24 hours after the end, newest first", () => {
+  const { recentSessions } = loadModule("components/home/recent-sessions.ts");
+  const now = new Date("2026-12-15T12:00:00Z");
+  const ended = { status: "Ongoing", endsAtUtc: "2026-12-15T19:00:00+07:00" };
+  const recent = { status: "Completed", endsAtUtc: "2026-12-14T12:00:00.001Z" };
+  assert.deepEqual(
+    recentSessions(
+      [
+        { ...recent, endsAtUtc: "2026-12-14T12:00:00Z" },
+        recent,
+        { ...ended, status: "Cancelled" },
+        { ...ended, status: "Draft" },
+        { ...ended, endsAtUtc: "2026-12-15T12:00:01Z" },
+        ended,
+      ],
+      now
+    ),
+    [ended, recent]
+  );
+});
+
+test("a session stops being live at its scheduled end even if still marked ongoing", () => {
+  const { getScheduleRealtimeState } = loadModule(
+    "features/sharing/hooks/use-schedule-realtime.ts",
+    { react: {}, "@/core/i18n/i18n.context": {} }
+  );
+  const session = {
+    status: "Ongoing",
+    startsAtUtc: "2026-12-15T10:00:00Z",
+    endsAtUtc: "2026-12-15T12:00:00Z",
+  };
+  const end = Date.parse(session.endsAtUtc);
+  assert.equal(
+    getScheduleRealtimeState(session, new Date(end - 1)).isLive,
+    true
+  );
+  assert.equal(getScheduleRealtimeState(session, new Date(end)).isPast, true);
+});
+
+test("homepage requests three upcoming schedules and conditionally loads recent sessions", () => {
   const path = "components/home/HomeSidebar.tsx";
   const file = ts.createSourceFile(
     path,
@@ -100,7 +139,7 @@ test("homepage requests three schedules with a 60-second polling interval", () =
     ts.forEachChild(node, visit);
   }
   visit(file);
-  assert.equal(calls.length, 1);
+  assert.equal(calls.length, 2);
   function numericProperty(node, name) {
     assert.ok(node && ts.isObjectLiteralExpression(node));
     const property = node.properties.find(
@@ -113,6 +152,10 @@ test("homepage requests three schedules with a 60-second polling interval", () =
     return Number(property.initializer.text);
   }
   assert.equal(numericProperty(calls[0].arguments[0], "pageSize"), 3);
+  assert.match(
+    calls[1].arguments[1].getText(file),
+    /enabled: query.isSuccess && upcoming.length < 3/
+  );
   const interval = numericProperty(calls[0].arguments[1], "refetchInterval");
   assert.equal(interval, 60_000);
   assert.equal(

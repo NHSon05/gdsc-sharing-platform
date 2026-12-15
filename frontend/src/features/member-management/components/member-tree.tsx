@@ -24,7 +24,7 @@ function Stub({ className }: { className?: string }) {
   );
 }
 
-function MemberCard({
+export function MemberCard({
   member,
   highlight = false,
 }: {

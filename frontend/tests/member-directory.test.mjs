@@ -90,3 +90,17 @@ test("builds Community Lead → department Lead → Vice Lead → Members", () =
     ]
   );
 });
+
+test("a search deep link selects one member and resets unrelated filters", () => {
+  const memberId = "003b6c96-e61f-46bf-a124-c46789c84873";
+  assert.deepEqual(
+    parseDirectoryParams(
+      new URLSearchParams({ memberId, generation: "2", page: "3" })
+    ),
+    { memberId, page: 1, pageSize: 100 }
+  );
+  assert.equal(
+    parseDirectoryParams(new URLSearchParams("memberId=bad")).memberId,
+    undefined
+  );
+});

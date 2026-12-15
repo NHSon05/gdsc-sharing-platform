@@ -443,3 +443,64 @@ test("realtime proxy forwards a message at the byte limit and cancels an oversiz
   assert.equal(cancelled, true);
   assert.equal(forwarded, 1);
 });
+
+test("the assignments page forwards both authenticated reads and preserves empty results", async () => {
+  const route = loader()("app/api/[...path]/route.ts");
+  for (const [path, data] of [
+    ["/api/v1/assignments/managed/departments", []],
+    [
+      "/api/v1/assignments/mine?page=1&state=todo",
+      { items: [], totalCount: 0 },
+    ],
+  ]) {
+    globalThis.fetch = async (url, init) => {
+      assert.equal(String(url), process.env.INTERNAL_API_URL + path);
+      assert.equal(init.headers.get("Authorization"), "Bearer test-access");
+      return Response.json(data);
+    };
+    const response = await route.GET(
+      request(path, { cookie: "accessToken=test-access" })
+    );
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), data);
+  }
+});
+
+test("assignment writes pass If-Match through the BFF and return the new ETag", async () => {
+  const route = loader()("app/api/[...path]/route.ts");
+  const path = "/api/v1/assignments/aaa28f06-2afc-4c8b-830d-a6b6fa43fc34";
+  const req = request(path, {
+    method: "PATCH",
+    cookie: "accessToken=test-access",
+    body: { title: "Updated" },
+  });
+  req.headers.set("If-Match", '"2"');
+  globalThis.fetch = async (url, init) => {
+    assert.equal(new URL(url).pathname, path);
+    assert.equal(init.headers.get("If-Match"), '"2"');
+    assert.equal(init.headers.get("Authorization"), "Bearer test-access");
+    return Response.json({ version: 3 }, { headers: { ETag: '"3"' } });
+  };
+  const response = await route.PATCH(req);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("ETag"), '"3"');
+});
+
+test("the search proxy preserves the query and forwards cancellation", async () => {
+  const route = loader()("app/api/[...path]/route.ts");
+  const controller = new AbortController();
+  const req = new NextRequest("http://localhost:3000/api/v1/search?q=nguyen", {
+    signal: controller.signal,
+  });
+  let forwarded;
+  globalThis.fetch = async (url, init) => {
+    forwarded = { url: String(url), signal: init.signal };
+    return Response.json([]);
+  };
+  const result = await route.GET(req);
+  assert.equal(result.status, 200);
+  assert.equal(forwarded.url, "http://localhost:5184/api/v1/search?q=nguyen");
+  assert.equal(forwarded.signal.aborted, false);
+  controller.abort();
+  assert.equal(forwarded.signal.aborted, true);
+});

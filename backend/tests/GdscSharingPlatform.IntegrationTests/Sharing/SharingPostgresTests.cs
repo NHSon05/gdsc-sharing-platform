@@ -194,7 +194,7 @@ public sealed partial class SharingPostgresTests : IAsyncLifetime
             Assert.Empty(await db.Set<SharingAuditEntry>().ToListAsync());
         }
     }
-    private sealed class PostgresFactAttribute : FactAttribute
+    internal sealed class PostgresFactAttribute : FactAttribute
     { public PostgresFactAttribute() { if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ROADMAP_TEST_POSTGRES"))) Skip = "Requires a disposable PostgreSQL server via ROADMAP_TEST_POSTGRES."; } }
     private sealed class Admin(Guid id) : ICurrentUserService
     {

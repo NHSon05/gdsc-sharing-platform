@@ -72,10 +72,7 @@ export function RoadmapCard({ roadmap }: RoadmapCardProps) {
   const nodeCount = roadmap.nodeCount ?? roadmap.sectionCount ?? 0;
 
   return (
-    <Card
-      variant="liquid-glass"
-      className="group hover:border-brand/40 relative flex flex-col justify-between overflow-hidden p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:hover:shadow-zinc-950/50"
-    >
+    <Card className="group relative justify-between p-6 shadow-none transition-shadow hover:shadow-md">
       {/* Top row: Category info & Level */}
       <div>
         <div className="flex items-start justify-between gap-3">

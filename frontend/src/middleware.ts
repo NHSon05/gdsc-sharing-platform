@@ -21,9 +21,10 @@ export const config = {
     "/admin/:path*",
     "/dashboard/:path*",
     "/roadmaps/:path*",
+    "/assignments/:path*",
     "/schedule/:path*",
     "/profile/:path*",
-    "/sharing/:path*",
+    "/sharing/:path+",
     "/members/:path*",
   ],
 };

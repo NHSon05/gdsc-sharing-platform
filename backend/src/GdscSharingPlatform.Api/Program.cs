@@ -19,6 +19,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter<AssignmentStatus>());
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter<RoadmapStatus>());
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter<RoadmapLevel>());
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter<RoadmapNodeType>());

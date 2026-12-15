@@ -17,7 +17,7 @@ Replace the mock page `/assignments-preview` with a real assignment feature: dep
 | Late submissions? | Accepted and flagged **Late** |
 | Submissions per member? | One per member per assignment; resubmitting replaces it |
 
-Only a Lead or Vice Lead can grant or revoke assigning rights in their own department. A delegation does not confer the right to delegate further.
+An Admin (any department) or a Lead / Vice Lead (their own department) can grant or revoke assigning rights. A delegation does not confer the right to delegate further.
 
 ## 3. Roles
 

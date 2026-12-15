@@ -13,7 +13,7 @@ import {
   useGenerationsQuery,
   useMemberDirectoryQuery,
 } from "../hooks/use-lookup-queries";
-import { MemberTreeView } from "./member-tree";
+import { MemberCard, MemberTreeView } from "./member-tree";
 import {
   buildMemberTree,
   parseDirectoryParams,
@@ -53,20 +53,30 @@ export function MemberDirectoryView() {
           </h1>
         </div>
 
-        <div className="w-full sm:w-56">
-          <Dropdown
-            label={t("memberDirectory.generation")}
-            value={query.generation?.toString() ?? ""}
-            onValueChange={(value) => setParam("generation", value)}
-            options={[
-              { value: "", label: t("memberDirectory.allGenerations") },
-              ...generations.map(({ number, name }) => ({
-                value: String(number),
-                label: name,
-              })),
-            ]}
-          />
-        </div>
+        {query.memberId ? (
+          <button
+            type="button"
+            className="text-brand cursor-pointer text-sm font-semibold hover:underline"
+            onClick={() => setParam("memberId")}
+          >
+            {t("globalSearch.allMembers")}
+          </button>
+        ) : (
+          <div className="w-full sm:w-56">
+            <Dropdown
+              label={t("memberDirectory.generation")}
+              value={query.generation?.toString() ?? ""}
+              onValueChange={(value) => setParam("generation", value)}
+              options={[
+                { value: "", label: t("memberDirectory.allGenerations") },
+                ...generations.map(({ number, name }) => ({
+                  value: String(number),
+                  label: name,
+                })),
+              ]}
+            />
+          </div>
+        )}
       </header>
 
       <SocialError
@@ -84,6 +94,8 @@ export function MemberDirectoryView() {
             title={t("memberDirectory.empty")}
           />
         )
+      ) : query.memberId ? (
+        <MemberCard member={data.items[0]} highlight />
       ) : (
         <MemberTreeView
           tree={buildMemberTree(

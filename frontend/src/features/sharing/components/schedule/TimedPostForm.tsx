@@ -21,6 +21,8 @@ import {
   scheduleAudienceRequest,
 } from "./ScheduleAudienceFields";
 import { DURATIONS, addMinutes, durationLabel } from "./duration";
+import { ResourceFolderLink } from "./ResourceFolderLink";
+import { LocationField } from "./LocationField";
 
 const modes: DeliveryMode[] = ["Offline", "Online", "Hybrid"];
 
@@ -210,6 +212,10 @@ export function TimedPostForm({
               : "sharing.composer.registrationLink"
           )}
           placeholder="https://"
+          endIcon={isSharing && <ResourceFolderLink />}
+          supportingText={
+            isSharing ? t("sharing.composer.resourceUploadHint") : undefined
+          }
           value={isSharing ? resourceUrl : registrationUrl}
           onChange={(event) =>
             (isSharing ? setResourceUrl : setRegistrationUrl)(
@@ -284,12 +290,10 @@ export function TimedPostForm({
             />
           </div>
           {mode !== "Online" && (
-            <TextField
-              label={t("sharing.location")}
+            <LocationField
               value={location}
-              onChange={(event) => setLocation(event.target.value)}
-              maxLength={500}
-              required
+              onChange={setLocation}
+              disabled={pending}
             />
           )}
           {mode !== "Offline" && (

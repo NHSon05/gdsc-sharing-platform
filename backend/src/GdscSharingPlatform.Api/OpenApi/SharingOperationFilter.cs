@@ -8,6 +8,21 @@ public sealed class SharingOperationFilter : IOperationFilter
     public void Apply(OpenApiOperation operation, OperationFilterContext context)
     {
         var path = context.ApiDescription.RelativePath ?? "";
+        if (path.StartsWith("api/v1/assignments"))
+        {
+            if (path.Contains("/{id}") && context.ApiDescription.HttpMethod != "GET")
+            {
+                var submit = path.EndsWith("/submission");
+                operation.Parameters.Add(new OpenApiParameter
+                {
+                    Name = "If-Match", In = ParameterLocation.Header, Required = !submit,
+                    Description = submit ? "Omit for the first submission. Supply the quoted submission version for resubmission."
+                        : path.EndsWith("/review") ? "Quoted submission version." : "Quoted assignment version.",
+                    Schema = new OpenApiSchema { Type = "string" }
+                });
+            }
+            return;
+        }
         if (!path.StartsWith("api/sharing") && !path.StartsWith("api/admin/sharing") && !path.StartsWith("api/notifications")) return;
         operation.Description = (operation.Description ?? "") +
             " Requires an active Member or Admin. Admin routes require Admin. Draft content is private to Owner/Admin; Member-created schedules belong to their creator.";

@@ -21,6 +21,7 @@ public enum MemberDirectoryGrouping
 
 public sealed class MemberDirectoryQuery
 {
+    public Guid? MemberId { get; init; }
     public int? Generation { get; init; }
     public MemberDirectoryRole? Role { get; init; }
     public string? Department { get; init; }

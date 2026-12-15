@@ -69,7 +69,7 @@ export function useMemberDirectoryQuery(query: MemberDirectoryQuery) {
   return useQuery<MemberDirectoryPage, ApiError>({
     queryKey: memberManagementKeys.directory({ ...query }),
     queryFn: ({ signal }) => getMemberDirectoryApi(query, signal),
-    placeholderData: keepPreviousData,
+    placeholderData: query.memberId ? undefined : keepPreviousData,
     staleTime: 1000 * 60,
   });
 }

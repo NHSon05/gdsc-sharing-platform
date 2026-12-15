@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslation } from "@/core/i18n/i18n.context";
 import { TextField } from "./input";
 import * as React from "react";
 import { Check, ChevronDown, X } from "lucide-react";
@@ -34,6 +35,9 @@ export function MultiSelect({
   className,
   maxDisplayCount = 3,
 }: MultiSelectProps) {
+  const {
+    dict: { common },
+  } = useTranslation();
   const [isOpen, setIsOpen] = React.useState(false);
   const [search, setSearch] = React.useState("");
   const containerRef = React.useRef<HTMLDivElement>(null);
@@ -93,9 +97,12 @@ export function MultiSelect({
       {/* Trigger Box */}
       <div
         role="button"
+        aria-expanded={isOpen}
+        aria-label={placeholder}
         tabIndex={disabled ? -1 : 0}
         onClick={() => !disabled && setIsOpen(!isOpen)}
         onKeyDown={(e) => {
+          if (e.target !== e.currentTarget) return;
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
             if (!disabled) setIsOpen(!isOpen);
@@ -123,7 +130,7 @@ export function MultiSelect({
                   <button
                     type="button"
                     onClick={(e) => removeOption(opt.value, e)}
-                    aria-label={`Remove ${opt.label}`}
+                    aria-label={`${common.remove} ${opt.label}`}
                     className="rounded-xs transition-colors hover:text-rose-600 dark:hover:text-rose-400"
                   >
                     <X className="size-3" />
@@ -146,7 +153,7 @@ export function MultiSelect({
             <button
               type="button"
               onClick={clearAll}
-              title="Clear all"
+              title={common.clearAll}
               className="p-0.5 transition-colors hover:text-neutral-700 dark:hover:text-zinc-200"
             >
               <X className="size-3.5" />
@@ -173,6 +180,10 @@ export function MultiSelect({
               onChange={(e) => setSearch(e.target.value)}
               onClear={() => setSearch("")}
               placeholder={searchPlaceholder}
+              aria-label={searchPlaceholder}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") event.preventDefault();
+              }}
               onClick={(e) => e.stopPropagation()}
             />
           </div>
@@ -181,17 +192,19 @@ export function MultiSelect({
           <div className="max-h-48 scrollbar-none overflow-y-auto p-1.5">
             {filteredOptions.length === 0 ? (
               <div className="py-4 text-center text-xs text-neutral-400 select-none dark:text-zinc-500">
-                No results found
+                {common.noResults}
               </div>
             ) : (
               filteredOptions.map((opt) => {
                 const isSelected = value.includes(opt.value);
                 return (
-                  <div
+                  <button
+                    type="button"
+                    aria-pressed={isSelected}
                     key={opt.value}
                     onClick={(e) => toggleOption(opt.value, e)}
                     className={cn(
-                      "flex cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-xs font-medium transition-colors select-none",
+                      "flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-medium transition-colors select-none",
                       isSelected
                         ? "bg-brand/10 text-brand dark:bg-brand/15 dark:text-brand font-semibold"
                         : "text-neutral-700 hover:bg-neutral-100/70 dark:text-zinc-300 dark:hover:bg-zinc-800/60"
@@ -224,7 +237,7 @@ export function MultiSelect({
                     >
                       {isSelected && <Check className="size-3 stroke-[3]" />}
                     </div>
-                  </div>
+                  </button>
                 );
               })
             )}

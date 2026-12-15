@@ -15,7 +15,13 @@ function positiveInt(value: string | null): number | undefined {
 export function parseDirectoryParams(
   params: URLSearchParams
 ): MemberDirectoryQuery {
-  // Only Generation is filterable; the tree itself shows departments and roles.
+  const memberId = params.get("memberId");
+  if (
+    memberId &&
+    /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(memberId)
+  ) {
+    return { memberId, page: 1, pageSize: PAGE_SIZE };
+  }
   return {
     generation: positiveInt(params.get("generation")),
     page: positiveInt(params.get("page")) ?? 1,

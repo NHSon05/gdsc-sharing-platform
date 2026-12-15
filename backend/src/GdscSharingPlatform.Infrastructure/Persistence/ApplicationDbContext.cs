@@ -16,6 +16,12 @@ public class ApplicationDbContext(
         IdentityRole<Guid>,
         Guid>(options)
 {
+    [DbFunction("search_text", "gdsc")]
+    public static string SearchText(string value) => throw new NotSupportedException();
+
+    [DbFunction("search_distance", "gdsc")]
+    public static double SearchDistance(string value, string query) => throw new NotSupportedException();
+
     public DbSet<GdscSharingPlatform.Domain.Interviews.InterviewQuestion> InterviewQuestions => Set<GdscSharingPlatform.Domain.Interviews.InterviewQuestion>();
     public DbSet<Department> Departments =>
         Set<Department>();

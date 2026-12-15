@@ -23,6 +23,8 @@ import {
 import { useContentsQuery } from "../../hooks/use-contents-query";
 import { useComposerImages } from "../../hooks/use-composer-images";
 import { CoverImageField } from "../common/CoverImageField";
+import { ResourceFolderLink } from "./ResourceFolderLink";
+import { LocationField } from "./LocationField";
 import {
   ScheduleAudienceFields,
   scheduleAudienceRequest,
@@ -169,6 +171,10 @@ function ScheduleFormInner({
     }
     if (!startsAtDate || !startsAtTime || !endsAtDate || !endsAtTime) {
       setErrorMessage("Please specify start and end dates and times.");
+      return;
+    }
+    if (deliveryMode !== "Online" && !location.trim()) {
+      setErrorMessage(t("sharing.composer.locationRequired"));
       return;
     }
 
@@ -346,16 +352,11 @@ function ScheduleFormInner({
         {/* Conditional Location & Meeting URL */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {deliveryMode !== "Online" && (
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-neutral-700 dark:text-zinc-300">
-                {t("sharing.location")}
-              </label>
-              <TextField
-                value={location}
-                onChange={(e) => setLocation(e.target.value)}
-                placeholder="e.g. Phòng Lab 01"
-              />
-            </div>
+            <LocationField
+              value={location}
+              onChange={setLocation}
+              disabled={isPending}
+            />
           )}
 
           {deliveryMode !== "Offline" && (
@@ -461,6 +462,8 @@ function ScheduleFormInner({
           <TextField
             type="url"
             label={t("sharing.composer.resourceLink")}
+            endIcon={<ResourceFolderLink />}
+            supportingText={t("sharing.composer.resourceUploadHint")}
             value={resourceUrl}
             onChange={(event) => setResourceUrl(event.target.value)}
             maxLength={2048}
